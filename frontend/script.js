@@ -1,5 +1,5 @@
-const API = "http://localhost:5000/api/tasks";
-const AUTH_API = "http://localhost:5000/api/auth";
+const API = "https://omprakash-1.onrender.com/api/tasks";
+const AUTH_API = "https://omprakash-1.onrender.com/api/auth";
 
 let tasks = [];
 let currentFilter = "all";
