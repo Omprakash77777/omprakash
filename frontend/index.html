@@ -10,6 +10,126 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="landing-page" id="landingPage">
+  <header class="landing-header">
+    <div class="landing-brand">
+      <span class="landing-brand-mark" aria-hidden="true">T</span>
+      <span>TaskFlow</span>
+    </div>
+    <nav class="landing-nav" aria-label="Main navigation">
+      <button type="button" data-info-panel="features">Features</button>
+      <button type="button" data-info-panel="about">About</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="landing-hero" id="home" aria-labelledby="heroTitle">
+      <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+      <div class="hero-orbit hero-orbit-one" aria-hidden="true"></div>
+      <div class="hero-orbit hero-orbit-two" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-kicker"><span></span> A calmer way to get things done</div>
+        <h1 class="hero-title" id="heroTitle" aria-label="TaskFlow">
+          <span aria-hidden="true">T</span><span aria-hidden="true">a</span><span aria-hidden="true">s</span><span aria-hidden="true">k</span><span aria-hidden="true">F</span><span aria-hidden="true">l</span><span aria-hidden="true">o</span><span aria-hidden="true">w</span>
+        </h1>
+        <p class="hero-tagline">Plan Smart. Stay Focused. <span>Flow Forward.</span></p>
+        <p class="hero-description">Organize your tasks, manage your time, and achieve more with TaskFlow.</p>
+        <div class="hero-actions">
+          <button class="hero-button hero-button-primary" type="button" data-open-auth="login">Login <span aria-hidden="true">↗</span></button>
+          <button class="hero-button hero-button-secondary" type="button" data-open-auth="register">Sign up</button>
+        </div>
+        <button class="hero-scroll" type="button" data-info-panel="introduction"><span class="scroll-line" aria-hidden="true"></span> Discover TaskFlow</button>
+      </div>
+      <div class="hero-bottom-note" aria-hidden="true"><span>MAKE SPACE FOR WHAT MATTERS</span><i></i><span>YOUR DAY, IN FLOW</span></div>
+    </section>
+
+    <section class="landing-section intro-section reveal" id="introduction">
+      <div class="section-label"><span>01</span> YOUR PERSONAL WORKSPACE</div>
+      <div class="intro-copy">
+        <h2>Everything You Need to <span>Stay Organized</span></h2>
+        <p>TaskFlow is a smart and user-friendly task management platform designed to help students, professionals, and individuals organize their daily activities, manage deadlines, and stay productive. It brings all your responsibilities together in one convenient workspace.</p>
+      </div>
+      <div class="intro-accent" aria-hidden="true"><span>TF</span><i></i><i></i><i></i></div>
+    </section>
+
+    <section class="landing-section features-section" id="features">
+      <div class="section-heading reveal">
+        <div class="section-label"><span>02</span> THOUGHTFULLY DESIGNED</div>
+        <h2>Focus on the work.<br><span>We’ll help with the rest.</span></h2>
+        <p>Simple tools that bring clarity to every part of your day.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5h12M8 12h12M8 19h12M3.5 5h.01M3.5 12h.01M3.5 19h.01"/></svg></div>
+          <h3>Task Management</h3><p>Create, edit, organize, and manage your daily tasks.</p><span class="feature-number">01</span>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></div>
+          <h3>Priority Management</h3><p>Categorize tasks according to their importance.</p><span class="feature-number">02</span>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h3M8 17h6"/></svg></div>
+          <h3>Calendar</h3><p>Track deadlines and see upcoming activities at a glance.</p><span class="feature-number">03</span>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></div>
+          <h3>Notifications</h3><p>Stay updated about important tasks and deadlines.</p><span class="feature-number">04</span>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20"/></svg></div>
+          <h3>Analytics</h3><p>Monitor your productivity and celebrate task completion.</p><span class="feature-number">05</span>
+        </article>
+        <article class="feature-card reveal">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15ZM4 18a2 2 0 0 1 2-2h14M8 7h8M8 10h5"/></svg></div>
+          <h3>Categories</h3><p>Keep college, personal, work, and project activities in order.</p><span class="feature-number">06</span>
+        </article>
+        <article class="feature-card feature-card-wide reveal">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/><path d="M16 3v4M14 5h4"/></svg></div>
+          <div class="feature-copy"><h3>Dark &amp; Light Mode</h3><p>Choose your preferred viewing experience and make your workspace feel like yours.</p></div><span class="feature-number">07</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="about-section reveal" id="about">
+      <div class="about-orb" aria-hidden="true"></div>
+      <div class="about-inner">
+        <div class="section-label"><span>03</span> A LITTLE ABOUT US</div>
+        <div class="about-grid">
+          <div>
+            <h2>Make room for<br><span>your best work.</span></h2>
+            <p>TaskFlow is built to make task management simple, efficient, and accessible. It provides a centralized platform where users can create, organize, update, and track their tasks according to their needs.</p>
+          </div>
+          <div class="mission-card">
+            <div class="mission-mark" aria-hidden="true">“</div>
+            <div class="section-label">OUR MISSION</div>
+            <p>To make everyday task management easier by helping people stay organized, manage their time effectively, and achieve their goals with confidence.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="help-section landing-section reveal" id="help">
+      <div class="section-label"><span>04</span> HERE WHEN YOU NEED US</div>
+      <div class="help-content">
+        <h2>A little help to get<br><span>into your flow.</span></h2>
+        <p>Create an account or log in, then add tasks with a deadline, priority, and category. Use the calendar to plan ahead, notifications to keep track of upcoming work, and analytics to see your progress. You can update or archive tasks whenever plans change.</p>
+        <button class="help-cta" type="button" data-open-auth="register">Get started <span aria-hidden="true">↗</span></button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="landing-brand footer-brand"><span class="landing-brand-mark" aria-hidden="true">T</span><span>TaskFlow</span></div>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <button type="button" data-info-panel="about">About</button>
+      <button type="button" data-info-panel="help">Help &amp; Support</button>
+      <button type="button" data-info-panel="contact">Contact</button>
+    </nav>
+    <p>© 2026 TaskFlow. All Rights Reserved.</p>
+  </footer>
+</div>
+
 <div class="app">
 
   <aside class="sidebar" id="sidebar">
@@ -50,12 +170,14 @@
         </span>
       </button>
 
-      <div class="profile" id="profileButton" role="button" tabindex="0">
-        <div class="avatar" id="profileAvatar">TF</div>
-        <div class="profile-copy">
-          <strong id="profileName">My Workspace</strong>
-          <small id="profileEmail">Personal account</small>
-        </div>
+      <div class="profile">
+        <button class="profile-open" id="profileButton" type="button" aria-label="Account options">
+          <span class="avatar" id="profileAvatar">TF</span>
+          <span class="profile-copy">
+            <strong id="profileName">My Workspace</strong>
+            <small id="profileEmail">Personal account</small>
+          </span>
+        </button>
         <button class="sidebar-logout hidden" id="sidebarLogout" type="button" aria-label="Log out" title="Log out">
           <span aria-hidden="true">↪</span>
         </button>
@@ -63,9 +185,23 @@
     </div>
   </aside>
 
+  <div
+    class="sidebar-resize-handle"
+    id="sidebarResizeHandle"
+    role="separator"
+    aria-label="Resize sidebar"
+    aria-orientation="vertical"
+    aria-valuemin="220"
+    aria-valuemax="360"
+    aria-valuenow="288"
+    aria-valuetext="288 pixels"
+    title="Drag to resize; use the arrow keys when focused"
+    tabindex="0"
+  ></div>
+
   <main class="main">
     <header class="topbar">
-      <button class="mobile-menu" id="mobileMenu">☰</button>
+      <button class="mobile-menu" id="mobileMenu" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Open navigation">☰</button>
       <div class="breadcrumb">Workspace <span>/</span> <strong id="pageName">Dashboard</strong></div>
       <div class="top-actions">
         <div class="search-box">
@@ -157,7 +293,7 @@
 
         <div class="task-form panel hidden" id="taskFormPanel">
           <div class="panel-heading"><div><h3 id="formTitle">Create a new task</h3><p>Add details to organise your work.</p></div><button class="close-button" id="closeTaskForm">×</button></div>
-          <form id="taskForm">
+          <form id="taskForm" novalidate>
             <input type="hidden" id="editTaskId">
             <div class="form-grid">
               <label class="full-field">Task title<input id="taskTitle" required maxlength="120" placeholder="What do you need to do?"></label>
@@ -178,7 +314,26 @@
             <button class="filter-tab" data-filter="pending">Pending</button>
             <button class="filter-tab" data-filter="completed">Completed</button>
           </div>
-          <select id="sortTasks" class="sort-select"><option value="created">Recently added</option><option value="deadline">Deadline</option><option value="priority">Priority</option></select>
+          <div class="sort-control" id="sortControl">
+            <input id="sortTasks" type="hidden" value="created">
+            <button
+              class="sort-select"
+              id="sortTasksTrigger"
+              type="button"
+              aria-label="Sort tasks by Recently added"
+              aria-haspopup="listbox"
+              aria-controls="sortTasksMenu"
+              aria-expanded="false"
+            >
+              <span id="sortTasksLabel">Recently added</span>
+              <span class="sort-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="sort-menu" id="sortTasksMenu" role="listbox" aria-label="Sort tasks by" hidden>
+              <div class="sort-option" id="sortOptionCreated" role="option" aria-selected="true" tabindex="-1" data-sort-value="created">Recently added</div>
+              <div class="sort-option" id="sortOptionDeadline" role="option" aria-selected="false" tabindex="-1" data-sort-value="deadline">Deadline</div>
+              <div class="sort-option" id="sortOptionPriority" role="option" aria-selected="false" tabindex="-1" data-sort-value="priority">Priority</div>
+            </div>
+          </div>
         </div>
         <div class="task-list panel" id="allTasks"></div>
       </section>
@@ -249,21 +404,95 @@
 
     <div class="auth-error hidden" id="authError" role="alert"></div>
 
-    <form id="loginForm" class="auth-form">
+    <form id="loginForm" class="auth-form" novalidate>
       <label>Email<input type="email" id="loginEmail" required autocomplete="email" placeholder="you@example.com"></label>
-      <label>Password<input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Your password"></label>
+      <div class="auth-field">
+        <label for="loginPassword">Password</label>
+        <span class="password-input-wrap">
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Your password">
+          <button class="password-toggle" type="button" data-toggle-password aria-label="Show password" aria-pressed="false">
+            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 6.2A10.7 10.7 0 0 1 12 6c6.1 0 9.5 6 9.5 6a15 15 0 0 1-3.1 3.7M6.2 6.3C3.8 7.8 2.5 12 2.5 12s3.4 6 9.5 6c.9 0 1.8-.2 2.6-.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          </button>
+        </span>
+      </div>
       <button type="submit" class="primary-button auth-submit">Log in</button>
     </form>
 
-    <form id="registerForm" class="auth-form hidden">
+    <form id="registerForm" class="auth-form hidden" novalidate>
       <label>Name<input type="text" id="registerName" required maxlength="80" autocomplete="name" placeholder="Your name"></label>
       <label>Email<input type="email" id="registerEmail" required autocomplete="email" placeholder="you@example.com"></label>
-      <label>Password<input type="password" id="registerPassword" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+      <div class="auth-field">
+        <label for="registerPassword">Password</label>
+        <span class="password-input-wrap">
+          <input type="password" id="registerPassword" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+          <button class="password-toggle" type="button" data-toggle-password aria-label="Show password" aria-pressed="false">
+            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 6.2A10.7 10.7 0 0 1 12 6c6.1 0 9.5 6 9.5 6a15 15 0 0 1-3.1 3.7M6.2 6.3C3.8 7.8 2.5 12 2.5 12s3.4 6 9.5 6c.9 0 1.8-.2 2.6-.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          </button>
+        </span>
+      </div>
       <button type="submit" class="primary-button auth-submit">Create account</button>
     </form>
 
     <button class="logout-button hidden" id="logoutButton" type="button">Log out</button>
   </div>
+</div>
+
+<div class="info-overlay" id="infoOverlay" aria-hidden="true">
+  <section class="info-panel" role="dialog" aria-modal="true" aria-labelledby="infoPanelTitle" tabindex="-1">
+    <button class="close-button info-close" id="closeInfoPanel" type="button" aria-label="Close information panel">×</button>
+    <div class="section-label"><span> TASKFLOW </span> YOUR WORKSPACE</div>
+    <h2 id="infoPanelTitle"></h2>
+    <div class="info-panel-content" id="infoPanelContent"></div>
+  </section>
+</div>
+
+<template id="infoContent-introduction">
+  <p>TaskFlow is a smart and user-friendly task management platform designed to help students, professionals, and individuals organize their daily activities, manage deadlines, and stay productive. It brings all your responsibilities together in one convenient workspace.</p>
+</template>
+<template id="infoContent-features">
+  <p>Keep the details of your day together in one place:</p>
+  <ul class="info-feature-list">
+    <li><strong>Task Management</strong><span>Create, edit, organize, and manage your daily tasks.</span></li>
+    <li><strong>Priority Management</strong><span>Categorize tasks according to their importance.</span></li>
+    <li><strong>Calendar</strong><span>Track deadlines and upcoming activities.</span></li>
+    <li><strong>Notifications</strong><span>Stay updated about important tasks.</span></li>
+    <li><strong>Analytics</strong><span>Monitor productivity and task completion.</span></li>
+    <li><strong>Categories</strong><span>Organize college, personal, work, and project activities.</span></li>
+    <li><strong>Dark &amp; Light Mode</strong><span>Choose your preferred viewing experience.</span></li>
+  </ul>
+</template>
+<template id="infoContent-about">
+  <p>TaskFlow is built to make task management simple, efficient, and accessible. It provides a centralized platform where users can create, organize, update, and track their tasks according to their needs.</p>
+  <h3>Our mission</h3>
+  <p>To make everyday task management easier by helping people stay organized, manage their time effectively, and achieve their goals with confidence.</p>
+</template>
+<template id="infoContent-help">
+  <p>Use TaskFlow to organize work and keep deadlines in view:</p>
+  <ol>
+    <li>Sign in or create an account to open your workspace.</li>
+    <li>Choose <strong>Create task</strong> to add a task, deadline, priority, and category.</li>
+    <li>Use search, filters, and sorting to find tasks quickly.</li>
+    <li>Visit Calendar and Notifications to keep an eye on upcoming deadlines.</li>
+    <li>Complete, edit, archive, or restore tasks as plans change.</li>
+  </ol>
+</template>
+<template id="infoContent-contact">
+  <p>Contact information has not been provided for this project.</p>
+</template>
+
+<div class="confirm-overlay hidden" id="confirmOverlay">
+  <section class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <button class="close-button confirm-close" id="closeConfirm" type="button" aria-label="Cancel">×</button>
+    <div class="confirm-mark" aria-hidden="true">!</div>
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button class="secondary-button" id="cancelConfirm" type="button">Cancel</button>
+      <button class="danger-button" id="acceptConfirm" type="button"></button>
+    </div>
+  </section>
 </div>
 
 <script src="script.js"></script>

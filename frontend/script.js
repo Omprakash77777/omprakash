@@ -11,8 +11,85 @@ let draggedTaskId = null;
 
 let authToken = localStorage.getItem("taskflow-token") || "";
 let currentUser = null;
+let lastInfoTrigger = null;
+let lastAuthTrigger = null;
+let confirmationResolver = null;
 
 const $ = id => document.getElementById(id);
+
+const infoPanelTitles = {
+  introduction: "Everything You Need to Stay Organized",
+  features: "Tools for a More Organized Day",
+  about: "About TaskFlow",
+  help: "Help & Support",
+  contact: "Contact"
+};
+
+function updateModalScrollLock() {
+  const authOpen = !$("authOverlay").classList.contains("hidden");
+  const infoOpen = $("infoOverlay").classList.contains("is-open");
+  const confirmOpen = !$("confirmOverlay").classList.contains("hidden");
+  document.body.classList.toggle("modal-open", authOpen || infoOpen || confirmOpen);
+}
+
+function openInfoPanel(name, trigger) {
+  const template = $(`infoContent-${name}`);
+  const title = infoPanelTitles[name];
+
+  if (!template || !title) {
+    console.error(`Missing informational panel content for "${name}".`);
+    return;
+  }
+
+  closeAuth(false);
+  lastInfoTrigger = trigger || document.activeElement;
+  $("infoPanelTitle").textContent = title;
+  $("infoPanelContent").replaceChildren(template.content.cloneNode(true));
+  $("infoOverlay").classList.add("is-open");
+  $("infoOverlay").setAttribute("aria-hidden", "false");
+  updateModalScrollLock();
+  $("closeInfoPanel").focus();
+}
+
+function closeInfoPanel(restoreFocus = true) {
+  const overlay = $("infoOverlay");
+  if (!overlay.classList.contains("is-open")) return;
+
+  overlay.classList.remove("is-open");
+  overlay.setAttribute("aria-hidden", "true");
+  updateModalScrollLock();
+
+  if (restoreFocus && lastInfoTrigger && lastInfoTrigger.isConnected) {
+    lastInfoTrigger.focus();
+  }
+
+  lastInfoTrigger = null;
+}
+
+function requestConfirmation(title, message, confirmLabel) {
+  if (confirmationResolver) resolveConfirmation(false);
+
+  $("confirmTitle").textContent = title;
+  $("confirmMessage").textContent = message;
+  $("acceptConfirm").textContent = confirmLabel;
+  $("confirmOverlay").classList.remove("hidden");
+  updateModalScrollLock();
+  $("acceptConfirm").focus();
+
+  return new Promise(resolve => {
+    confirmationResolver = resolve;
+  });
+}
+
+function resolveConfirmation(confirmed) {
+  if (!confirmationResolver) return;
+
+  const resolve = confirmationResolver;
+  confirmationResolver = null;
+  $("confirmOverlay").classList.add("hidden");
+  updateModalScrollLock();
+  resolve(confirmed);
+}
 
 async function request(url = API, options = {}) {
   const response = await fetch(url, {
@@ -31,6 +108,26 @@ async function request(url = API, options = {}) {
 
   if (response.status === 204) return null;
   return response.json();
+}
+
+function setupLandingAnimations() {
+  const sections = document.querySelectorAll(".reveal");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    sections.forEach(section => section.classList.add("is-visible"));
+    return;
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12 });
+
+  sections.forEach(section => observer.observe(section));
 }
 
 async function authRequest(url, options = {}) {
@@ -147,13 +244,233 @@ function showPage(page) {
 
   $("pageName").textContent = names[page] || "Dashboard";
 
-  $("sidebar").classList.remove("open");
+  setMobileSidebarOpen(false);
 
   if (page === "calendar") renderCalendar();
   if (page === "notifications") renderNotifications();
   if (page === "analytics") renderAnalytics();
   if (page === "tasks") renderTasks();
   if (page === "archive") renderArchive();
+}
+
+function setMobileSidebarOpen(isOpen) {
+  $("sidebar").classList.toggle("open", isOpen);
+  document.body.classList.toggle("sidebar-open", isOpen);
+  $("mobileMenu").setAttribute("aria-expanded", String(isOpen));
+  $("mobileMenu").setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+}
+
+function setupSidebarResizing() {
+  const handle = $("sidebarResizeHandle");
+  if (!handle) return;
+
+  const minimumWidth = 220;
+  const defaultWidth = 288;
+  const storageKey = "taskflow-sidebar-width";
+  const storedWidth = localStorage.getItem(storageKey);
+  let preferredWidth = storedWidth === null
+    ? defaultWidth
+    : Number(storedWidth);
+
+  if (!Number.isFinite(preferredWidth)) {
+    preferredWidth = defaultWidth;
+  }
+
+  const maximumWidth = () => window.innerWidth <= 1050 ? 270 : 360;
+  const applyWidth = (width, persist = false, interactive = false) => {
+    preferredWidth = Math.min(360, Math.max(minimumWidth, width));
+    if (interactive) {
+      preferredWidth = Math.min(maximumWidth(), preferredWidth);
+    }
+
+    const visibleWidth = Math.min(maximumWidth(), preferredWidth);
+    document.documentElement.style.setProperty(
+      "--sidebar-width",
+      `${visibleWidth}px`
+    );
+    handle.setAttribute("aria-valuemax", String(maximumWidth()));
+    handle.setAttribute("aria-valuenow", String(visibleWidth));
+    handle.setAttribute("aria-valuetext", `${visibleWidth} pixels`);
+
+    if (persist) {
+      localStorage.setItem(storageKey, String(preferredWidth));
+    }
+  };
+
+  applyWidth(preferredWidth);
+
+  let isResizing = false;
+  handle.addEventListener("pointerdown", event => {
+    if (window.innerWidth <= 760) return;
+    event.preventDefault();
+    isResizing = true;
+    handle.classList.add("is-resizing");
+    handle.setPointerCapture(event.pointerId);
+    applyWidth(event.clientX, false, true);
+  });
+
+  handle.addEventListener("pointermove", event => {
+    if (isResizing) applyWidth(event.clientX, false, true);
+  });
+
+  const finishResize = () => {
+    if (!isResizing) return;
+    isResizing = false;
+    handle.classList.remove("is-resizing");
+    applyWidth(preferredWidth, true);
+  };
+
+  handle.addEventListener("pointerup", finishResize);
+  handle.addEventListener("pointercancel", finishResize);
+  handle.addEventListener("keydown", event => {
+    const step = event.shiftKey ? 24 : 12;
+    let nextWidth;
+    const visibleWidth = Math.min(maximumWidth(), preferredWidth);
+
+    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+      nextWidth = visibleWidth - step;
+    } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+      nextWidth = visibleWidth + step;
+    } else if (event.key === "Home") {
+      nextWidth = minimumWidth;
+    } else if (event.key === "End") {
+      nextWidth = maximumWidth();
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    applyWidth(nextWidth, true, true);
+  });
+
+  window.addEventListener("resize", () => applyWidth(preferredWidth));
+}
+
+function setupSortControl() {
+  const control = $("sortControl");
+  const sortState = $("sortTasks");
+  const trigger = $("sortTasksTrigger");
+  const label = $("sortTasksLabel");
+  const menu = $("sortTasksMenu");
+  const options = menu
+    ? [...menu.querySelectorAll('[role="option"]')]
+    : [];
+
+  if (!control || !sortState || !trigger || !label || !menu || !options.length) {
+    return;
+  }
+
+  const syncSelectedOption = () => {
+    const selected = options.find(
+      option => option.dataset.sortValue === sortState.value
+    );
+    if (!selected) return;
+
+    const selectedLabel = selected.textContent.trim();
+    label.textContent = selectedLabel;
+    trigger.setAttribute("aria-label", `Sort tasks by ${selectedLabel}`);
+    options.forEach(option => {
+      option.setAttribute(
+        "aria-selected",
+        String(option === selected)
+      );
+    });
+  };
+
+  const closeMenu = (restoreFocus = false) => {
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) trigger.focus();
+  };
+
+  const openMenu = () => {
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    const selected = options.find(
+      option => option.dataset.sortValue === sortState.value
+    ) || options[0];
+    selected.focus();
+  };
+
+  const chooseOption = option => {
+    const value = option.dataset.sortValue;
+    if (!value || sortState.value === value) {
+      closeMenu(true);
+      return;
+    }
+
+    sortState.value = value;
+    syncSelectedOption();
+    closeMenu(true);
+    sortState.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  syncSelectedOption();
+
+  trigger.addEventListener("click", () => {
+    if (menu.hidden) {
+      openMenu();
+    } else {
+      closeMenu();
+    }
+  });
+
+  trigger.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    openMenu();
+  });
+
+  menu.addEventListener("click", event => {
+    const option = event.target.closest('[role="option"]');
+    if (option && menu.contains(option)) chooseOption(option);
+  });
+
+  control.addEventListener("keydown", event => {
+    if (menu.hidden) return;
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu(true);
+      return;
+    }
+
+    const currentIndex = options.indexOf(document.activeElement);
+    let nextIndex = currentIndex;
+
+    if (event.key === "ArrowDown") {
+      nextIndex = Math.min(options.length - 1, currentIndex + 1);
+    } else if (event.key === "ArrowUp") {
+      nextIndex = Math.max(0, currentIndex - 1);
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = options.length - 1;
+    } else if (event.key === "Enter" || event.key === " ") {
+      const activeOption = options[currentIndex];
+      if (activeOption) {
+        event.preventDefault();
+        chooseOption(activeOption);
+      }
+      return;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    options[nextIndex]?.focus();
+  });
+
+  control.addEventListener("focusout", () => {
+    window.requestAnimationFrame(() => {
+      if (!control.contains(document.activeElement)) closeMenu();
+    });
+  });
+
+  document.addEventListener("click", event => {
+    if (!control.contains(event.target)) closeMenu();
+  });
 }
 
 function renderAll() {
@@ -522,7 +839,12 @@ async function updateTask(id, updates, message = "Task updated.") {
 }
 
 async function deleteTask(id) {
-  if (!confirm("Delete this task permanently?")) return;
+  const confirmed = await requestConfirmation(
+    "Delete this task?",
+    "This task will be permanently deleted. This action cannot be undone.",
+    "Delete task"
+  );
+  if (!confirmed) return;
 
   try {
     await request(`${API}/${id}`, {
@@ -597,6 +919,7 @@ async function handleTaskAction(event) {
 function setSession(token, user) {
   authToken = token || "";
   currentUser = user || null;
+  document.body.classList.toggle("authenticated", Boolean(currentUser));
 
   if (authToken) {
     localStorage.setItem("taskflow-token", authToken);
@@ -625,14 +948,26 @@ function updateProfile() {
 }
 
 function openAuth(mode = "login") {
+  closeInfoPanel(false);
   clearAuthError();
+  lastAuthTrigger = document.activeElement;
   $("authOverlay").classList.remove("hidden");
+  updateModalScrollLock();
   switchAuthTab(mode);
+  const firstField = mode === "register" ? $("registerName") : $("loginEmail");
+  firstField?.focus();
 }
 
-function closeAuth() {
+function closeAuth(restoreFocus = true) {
   clearAuthError();
   $("authOverlay").classList.add("hidden");
+  updateModalScrollLock();
+
+  if (restoreFocus && lastAuthTrigger && lastAuthTrigger.isConnected) {
+    lastAuthTrigger.focus();
+  }
+
+  lastAuthTrigger = null;
 }
 
 function switchAuthTab(mode) {
@@ -697,7 +1032,7 @@ async function submitLogin(event) {
 
     setSession(data.token, data.user);
 
-    closeAuth();
+    closeAuth(false);
     await loadTasks();
 
     showToast("Login successful.", "success");
@@ -746,7 +1081,7 @@ async function submitRegister(event) {
 
     setSession(data.token, data.user);
 
-    closeAuth();
+    closeAuth(false);
     await loadTasks();
 
     showToast("Account created successfully.", "success");
@@ -756,23 +1091,26 @@ async function submitRegister(event) {
   }
 }
 
-function logout() {
-  if (!confirm("Log out of your TaskFlow account?")) return;
+async function logout() {
+  const confirmed = await requestConfirmation(
+    "Log out of TaskFlow?",
+    "You will return to the landing page. Your saved tasks will remain in your account.",
+    "Log out"
+  );
+  if (!confirmed) return;
 
   setSession("", null);
   tasks = [];
 
   renderAll();
-  openAuth("login");
+  closeAuth(false);
 
   showToast("Logged out successfully.", "success");
 }
 
 async function checkSession() {
   if (!authToken) {
-    currentUser = null;
-    updateProfile();
-    openAuth("login");
+    setSession("", null);
     return false;
   }
 
@@ -788,7 +1126,6 @@ async function checkSession() {
 
   } catch (error) {
     setSession("", null);
-    openAuth("login");
     return false;
   }
 }
@@ -855,6 +1192,7 @@ function drawBarChart(canvas, labels, values) {
   const ctx = canvas.getContext("2d");
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
+  if (!ctx || width <= 0 || height <= 0) return;
   const ratio = window.devicePixelRatio || 1;
 
   canvas.width = width * ratio;
@@ -924,6 +1262,7 @@ function drawLineChart(canvas, labels, values) {
   const ctx = canvas.getContext("2d");
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
+  if (!ctx || width <= 0 || height <= 0) return;
   const ratio = window.devicePixelRatio || 1;
 
   canvas.width = width * ratio;
@@ -937,6 +1276,7 @@ function drawLineChart(canvas, labels, values) {
   const muted = style.getPropertyValue("--muted").trim();
   const border = style.getPropertyValue("--border").trim();
   const gold = style.getPropertyValue("--gold").trim();
+  const goldRgb = style.getPropertyValue("--chart-gold-rgb").trim();
 
   const max = Math.max(1, ...values);
 
@@ -985,8 +1325,8 @@ function drawLineChart(canvas, labels, values) {
       height - bottom
     );
 
-    gradient.addColorStop(0, "rgba(214,183,122,.22)");
-    gradient.addColorStop(1, "rgba(214,183,122,0)");
+    gradient.addColorStop(0, `rgba(${goldRgb},.22)`);
+    gradient.addColorStop(1, `rgba(${goldRgb},0)`);
 
     ctx.beginPath();
     ctx.moveTo(points[0].x, points[0].y);
@@ -1040,23 +1380,23 @@ function drawDonutChart(canvas, values) {
   if (!canvas) return;
 
   const ctx = canvas.getContext("2d");
-  const size = 170;
+  const size = Math.min(canvas.clientWidth || 170, canvas.clientHeight || 170);
+  if (!ctx || size <= 0) return;
   const ratio = window.devicePixelRatio || 1;
 
   canvas.width = size * ratio;
   canvas.height = size * ratio;
 
-  canvas.style.width = `${size}px`;
-  canvas.style.height = `${size}px`;
-
   ctx.scale(ratio, ratio);
   ctx.clearRect(0, 0, size, size);
 
-  const colors = [
-    "#d6b77a",
-    "#e8a45d",
-    "#79bd91"
-  ];
+  const style = getComputedStyle(document.body);
+  const colors = ["--gold", "--orange", "--green"].map(name =>
+    style.getPropertyValue(name).trim()
+  );
+  const center = size / 2;
+  const outerRadius = size * .4;
+  const innerRadius = size * .25;
 
   const total = values.reduce((sum, value) => sum + value, 0);
   const safeTotal = total || 1;
@@ -1067,8 +1407,8 @@ function drawDonutChart(canvas, values) {
     const slice = value / safeTotal * Math.PI * 2;
 
     ctx.beginPath();
-    ctx.arc(85, 85, 68, angle, angle + slice);
-    ctx.arc(85, 85, 43, angle + slice, angle, true);
+    ctx.arc(center, center, outerRadius, angle, angle + slice);
+    ctx.arc(center, center, innerRadius, angle + slice, angle, true);
     ctx.closePath();
 
     ctx.fillStyle = colors[index];
@@ -1077,21 +1417,15 @@ function drawDonutChart(canvas, values) {
     angle += slice;
   });
 
-  ctx.fillStyle = getComputedStyle(document.body)
-    .getPropertyValue("--text")
-    .trim();
+  ctx.fillStyle = style.getPropertyValue("--text").trim();
 
   ctx.textAlign = "center";
-  ctx.font = "bold 20px Inter";
-  ctx.fillText(String(total), 85, 83);
+  ctx.font = `bold ${Math.max(14, size * .12)}px Inter`;
+  ctx.fillText(String(total), center, center - 2);
 
-  ctx.font = "11px Inter";
-
-  ctx.fillStyle = getComputedStyle(document.body)
-    .getPropertyValue("--muted")
-    .trim();
-
-  ctx.fillText("ACTIVE", 85, 99);
+  ctx.font = `${Math.max(8, size * .065)}px Inter`;
+  ctx.fillStyle = style.getPropertyValue("--muted").trim();
+  ctx.fillText("ACTIVE", center, center + size * .09);
 }
 
 function renderAnalytics() {
@@ -1133,10 +1467,11 @@ function renderAnalytics() {
 
   drawDonutChart($("priorityChart"), priorities);
 
+  const style = getComputedStyle(document.body);
   const labels = [
-    ["High", "#d6b77a"],
-    ["Medium", "#e8a45d"],
-    ["Low", "#79bd91"]
+    ["High", style.getPropertyValue("--gold").trim()],
+    ["Medium", style.getPropertyValue("--orange").trim()],
+    ["Low", style.getPropertyValue("--green").trim()]
   ];
 
   $("priorityLegend").innerHTML = labels.map((item, index) => `
@@ -1308,24 +1643,58 @@ function setTheme(theme) {
 }
 
 function setupEvents() {
+  setupSidebarResizing();
+  setupSortControl();
+
   $("profileButton")?.addEventListener("click", () => {
     openAuth("login");
   });
 
-  $("profileButton")?.addEventListener("keydown", event => {
-    if (event.key === "Enter" || event.key === " ") {
-      openAuth("login");
+  $("sidebarLogout")?.addEventListener("click", event => {
+    event.stopPropagation();
+    logout();
+  });
+
+  $("closeAuth")?.addEventListener("click", closeAuth);
+  $("closeInfoPanel")?.addEventListener("click", () => closeInfoPanel());
+  $("infoOverlay")?.addEventListener("click", event => {
+    if (event.target === $("infoOverlay")) closeInfoPanel();
+  });
+  $("closeConfirm")?.addEventListener("click", () => resolveConfirmation(false));
+  $("cancelConfirm")?.addEventListener("click", () => resolveConfirmation(false));
+  $("acceptConfirm")?.addEventListener("click", () => resolveConfirmation(true));
+  $("confirmOverlay")?.addEventListener("click", event => {
+    if (event.target === $("confirmOverlay")) resolveConfirmation(false);
+  });
+
+  $("authOverlay")?.addEventListener("click", event => {
+    if (event.target === $("authOverlay")) {
+      closeAuth();
     }
   });
 
-  $("sidebarLogout")?.addEventListener("click", logout);
+  document.querySelectorAll("[data-open-auth]").forEach(button => {
+    button.addEventListener("click", () => {
+      openAuth(button.dataset.openAuth);
+    });
+  });
 
-  $("closeAuth")?.addEventListener("click", closeAuth);
+  document.querySelectorAll("[data-info-panel]").forEach(button => {
+    button.addEventListener("click", () => {
+      openInfoPanel(button.dataset.infoPanel, button);
+    });
+  });
 
-  $("authOverlay")?.addEventListener("click", event => {
-    if (event.target === $("authOverlay") && currentUser) {
-      closeAuth();
-    }
+  document.querySelectorAll("[data-toggle-password]").forEach(button => {
+    button.addEventListener("click", () => {
+      const input = button.closest(".password-input-wrap")?.querySelector("input");
+      if (!input) return;
+
+      const isVisible = input.type === "password";
+      input.type = isVisible ? "text" : "password";
+      button.setAttribute("aria-pressed", String(isVisible));
+      button.setAttribute("aria-label", isVisible ? "Hide password" : "Show password");
+    });
   });
 
   document.querySelectorAll(".auth-tab").forEach(tab => {
@@ -1404,8 +1773,16 @@ function setupEvents() {
     "selectedDateTasks",
     "archivedTasks"
   ].forEach(id => {
-    $(id).addEventListener("change", handleTaskAction);
-    $(id).addEventListener("click", handleTaskAction);
+    $(id).addEventListener("change", event => {
+      if (event.target.matches('input[type="checkbox"][data-action]')) {
+        handleTaskAction(event);
+      }
+    });
+    $(id).addEventListener("click", event => {
+      if (event.target.matches("button[data-action]")) {
+        handleTaskAction(event);
+      }
+    });
   });
 
   $("prevMonth").addEventListener("click", () => {
@@ -1445,7 +1822,18 @@ function setupEvents() {
   });
 
   $("mobileMenu").addEventListener("click", () => {
-    $("sidebar").classList.toggle("open");
+    setMobileSidebarOpen(!$("sidebar").classList.contains("open"));
+  });
+
+  document.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (
+      $("sidebar").classList.contains("open") &&
+      !target?.closest("#sidebar") &&
+      !target?.closest("#mobileMenu")
+    ) {
+      setMobileSidebarOpen(false);
+    }
   });
 
   document.addEventListener("keydown", event => {
@@ -1458,7 +1846,51 @@ function setupEvents() {
     }
 
     if (event.key === "Escape") {
+      if (!$("confirmOverlay").classList.contains("hidden")) {
+        resolveConfirmation(false);
+        return;
+      }
+
+      if ($("infoOverlay").classList.contains("is-open")) {
+        closeInfoPanel();
+        return;
+      }
+
+      if (!$("authOverlay").classList.contains("hidden")) {
+        closeAuth();
+        return;
+      }
+
       closeTaskForm();
+      setMobileSidebarOpen(false);
+    }
+
+    if (event.key === "Tab") {
+      const activeDialog = $("infoOverlay").classList.contains("is-open")
+        ? $("infoOverlay").querySelector(".info-panel")
+        : !$("confirmOverlay").classList.contains("hidden")
+          ? $("confirmOverlay").querySelector(".confirm-modal")
+          : !$("authOverlay").classList.contains("hidden")
+            ? $("authOverlay").querySelector(".auth-modal")
+            : null;
+
+      if (!activeDialog) return;
+
+      const focusable = [...activeDialog.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      )].filter(element => element.getClientRects().length);
+
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   });
 
@@ -1559,6 +1991,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   setupEvents();
   showPage("dashboard");
+  setupLandingAnimations();
 
   const loggedIn = await checkSession();
 
