@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow | Productivity Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">T</div>
+      <div>
+        <h2>TaskFlow</h2>
+        <span>PERSONAL WORKSPACE</span>
+      </div>
+    </div>
+
+    <div class="side-label">WORKSPACE</div>
+    <nav class="nav">
+      <button class="nav-item active" data-page="dashboard"><span>◫</span> Dashboard</button>
+      <button class="nav-item" data-page="tasks"><span>☷</span> My Tasks</button>
+      <button class="nav-item" data-page="calendar"><span>▦</span> Calendar</button>
+      <button class="nav-item" data-page="notifications"><span>♧</span> Notifications <i id="notificationCount"></i></button>
+      <button class="nav-item" data-page="analytics"><span>▥</span> Analytics</button>
+      <button class="nav-item" data-page="archive"><span>▤</span> Archive</button>
+    </nav>
+
+    <div class="side-label category-label">CATEGORIES</div>
+    <div class="category-list">
+      <button class="category-item" data-category="College"><i class="cat-dot gold"></i>College</button>
+      <button class="category-item" data-category="Personal"><i class="cat-dot purple"></i>Personal</button>
+      <button class="category-item" data-category="Projects"><i class="cat-dot blue"></i>Projects</button>
+      <button class="category-item" data-category="Work"><i class="cat-dot green"></i>Work</button>
+      <button class="category-item" data-category="Other"><i class="cat-dot grey"></i>Other</button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <button class="theme-button" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to light theme">
+        <span class="theme-label" id="themeText">Light mode</span>
+        <span class="theme-switch" aria-hidden="true">
+          <span class="theme-sun">☀</span>
+          <span class="theme-moon">☾</span>
+          <span class="theme-knob"><span class="theme-knob-icon" id="themeIcon">☾</span></span>
+        </span>
+      </button>
+
+      <div class="profile" id="profileButton" role="button" tabindex="0">
+        <div class="avatar" id="profileAvatar">TF</div>
+        <div class="profile-copy">
+          <strong id="profileName">My Workspace</strong>
+          <small id="profileEmail">Personal account</small>
+        </div>
+        <button class="sidebar-logout hidden" id="sidebarLogout" type="button" aria-label="Log out" title="Log out">
+          <span aria-hidden="true">↪</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu">☰</button>
+      <div class="breadcrumb">Workspace <span>/</span> <strong id="pageName">Dashboard</strong></div>
+      <div class="top-actions">
+        <div class="search-box">
+          <span>⌕</span>
+          <input id="globalSearch" type="search" placeholder="Search tasks...">
+          <kbd>⌘ K</kbd>
+        </div>
+        <button class="icon-button" id="topNotifications" title="Notifications">♧</button>
+        <div class="top-avatar">TF</div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="welcome-row">
+          <div>
+            <div class="eyebrow">YOUR PRODUCTIVITY SPACE</div>
+            <h1>Good to see you<span class="gold-text">.</span></h1>
+            <p class="muted" id="todayDate"></p>
+          </div>
+          <div class="date-pill" id="todayPill"></div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top"><span>Total tasks</span><span class="stat-icon">☷</span></div>
+            <strong id="totalTasks">0</strong>
+            <small>Active tasks</small>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Completed</span><span class="stat-icon">✓</span></div>
+            <strong id="completedTasks">0</strong>
+            <small>Tasks finished</small>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Pending</span><span class="stat-icon">◷</span></div>
+            <strong id="pendingTasks">0</strong>
+            <small>Still in progress</small>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Overdue</span><span class="stat-icon warning-icon">!</span></div>
+            <strong id="overdueTasks">0</strong>
+            <small>Need your attention</small>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="panel weekly-panel">
+            <div class="panel-heading">
+              <div><h3>Weekly overview</h3><p>Tasks completed this week</p></div>
+              <span class="panel-tag">THIS WEEK</span>
+            </div>
+            <div class="mini-chart" id="dashboardWeeklyChart"></div>
+          </div>
+          <div class="panel progress-panel">
+            <div class="panel-heading"><div><h3>Overall progress</h3><p>Your completion rate</p></div></div>
+            <div class="progress-ring" id="progressRing">
+              <div><strong id="progressPercent">0%</strong><small>Completed</small></div>
+            </div>
+            <div class="progress-legend">
+              <span><i class="legend-dot gold"></i>Completed <b id="ringCompleted">0</b></span>
+              <span><i class="legend-dot muted-dot"></i>Remaining <b id="ringRemaining">0</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel recent-panel">
+          <div class="panel-heading">
+            <div><h3>Recent tasks</h3><p>Your latest active tasks</p></div>
+            <button class="text-button" data-goto="tasks">View all tasks →</button>
+          </div>
+          <div id="recentTasks" class="task-list"></div>
+        </div>
+
+        <div class="panel focus-panel">
+          <div class="panel-heading"><div><h3>Today's focus</h3><p>Tasks due today</p></div></div>
+          <div id="todayFocus" class="task-list"></div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section class="page" id="page-tasks">
+        <div class="page-heading">
+          <div><div class="eyebrow">ORGANISE YOUR WORK</div><h1>My Tasks<span class="gold-text">.</span></h1><p class="muted">Create, organise and complete your tasks.</p></div>
+          <button class="primary-button" id="showTaskForm">＋ Create task</button>
+        </div>
+
+        <div class="task-form panel hidden" id="taskFormPanel">
+          <div class="panel-heading"><div><h3 id="formTitle">Create a new task</h3><p>Add details to organise your work.</p></div><button class="close-button" id="closeTaskForm">×</button></div>
+          <form id="taskForm">
+            <input type="hidden" id="editTaskId">
+            <div class="form-grid">
+              <label class="full-field">Task title<input id="taskTitle" required maxlength="120" placeholder="What do you need to do?"></label>
+              <label>Priority<select id="taskPriority"><option value="Medium">Medium</option><option value="High">High</option><option value="Low">Low</option></select></label>
+              <label>Category<select id="taskCategory"><option>College</option><option>Personal</option><option>Projects</option><option>Work</option><option>Other</option></select></label>
+              <label>Deadline<input type="date" id="taskDate"></label>
+              <label>Tags<input id="taskTags" placeholder="exam, assignment, urgent"></label>
+              <label class="daily-check"><input type="checkbox" id="taskDaily"> Daily recurring task</label>
+              <label class="full-field">Subtasks<textarea id="taskSubtasks" rows="3" placeholder="Enter one subtask per line"></textarea></label>
+            </div>
+            <div class="form-actions"><button type="button" class="secondary-button" id="cancelTask">Cancel</button><button type="submit" class="primary-button" id="saveTask">Save task</button></div>
+          </form>
+        </div>
+
+        <div class="task-toolbar">
+          <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all">All tasks</button>
+            <button class="filter-tab" data-filter="pending">Pending</button>
+            <button class="filter-tab" data-filter="completed">Completed</button>
+          </div>
+          <select id="sortTasks" class="sort-select"><option value="created">Recently added</option><option value="deadline">Deadline</option><option value="priority">Priority</option></select>
+        </div>
+        <div class="task-list panel" id="allTasks"></div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="page" id="page-calendar">
+        <div class="page-heading"><div><div class="eyebrow">PLAN AHEAD</div><h1>Calendar<span class="gold-text">.</span></h1><p class="muted">See your deadlines and daily tasks.</p></div></div>
+        <div class="panel calendar-panel">
+          <div class="calendar-header"><button class="icon-button" id="prevMonth">‹</button><h3 id="calendarMonth"></h3><button class="icon-button" id="nextMonth">›</button></div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+        <div class="panel selected-day-panel"><div class="panel-heading"><div><h3 id="selectedDateTitle">Selected date</h3><p>Tasks scheduled for this date</p></div></div><div class="task-list" id="selectedDateTasks"></div></div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section class="page" id="page-notifications">
+        <div class="page-heading"><div><div class="eyebrow">STAY INFORMED</div><h1>Notifications<span class="gold-text">.</span></h1><p class="muted">Upcoming deadlines and overdue tasks.</p></div><button class="secondary-button" id="clearNotifications">Mark all read</button></div>
+        <div class="panel notification-list" id="notificationList"></div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="page" id="page-analytics">
+        <div class="page-heading"><div><div class="eyebrow">MEASURE YOUR PROGRESS</div><h1>Analytics<span class="gold-text">.</span></h1><p class="muted">Understand your productivity through data.</p></div></div>
+
+        <div class="analytics-summary">
+          <div class="stat-card"><span>Completion rate</span><strong id="analyticsRate">0%</strong><small>Of all active tasks</small></div>
+          <div class="stat-card"><span>Completed this week</span><strong id="analyticsWeek">0</strong><small>Last seven days</small></div>
+          <div class="stat-card"><span>Completed this month</span><strong id="analyticsMonth">0</strong><small>Current month</small></div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="panel chart-panel">
+            <div class="panel-heading"><div><h3>Weekly productivity</h3><p>Completed tasks each day</p></div><span class="panel-tag">7 DAYS</span></div>
+            <div class="chart-wrap"><canvas id="weeklyChart"></canvas></div>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-heading"><div><h3>Priority distribution</h3><p>Active tasks by priority</p></div></div>
+            <div class="donut-layout"><canvas id="priorityChart"></canvas><div id="priorityLegend" class="chart-legend"></div></div>
+          </div>
+          <div class="panel chart-panel full-chart">
+            <div class="panel-heading"><div><h3>Monthly productivity</h3><p>Completed tasks across the current month</p></div><span class="panel-tag">THIS MONTH</span></div>
+            <div class="chart-wrap monthly-wrap"><canvas id="monthlyChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ARCHIVE -->
+      <section class="page" id="page-archive">
+        <div class="page-heading"><div><div class="eyebrow">KEEP THINGS TIDY</div><h1>Archive<span class="gold-text">.</span></h1><p class="muted">Tasks you have archived.</p></div></div>
+        <div class="panel task-list" id="archivedTasks"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- AUTH MODAL -->
+<div class="auth-overlay hidden" id="authOverlay">
+  <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="close-button auth-close" id="closeAuth" type="button">×</button>
+    <div class="auth-brand"><div class="brand-mark">T</div><h2 id="authTitle">Welcome to TaskFlow</h2></div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-auth-tab="login" type="button">Log in</button>
+      <button class="auth-tab" data-auth-tab="register" type="button">Sign up</button>
+    </div>
+
+    <div class="auth-error hidden" id="authError" role="alert"></div>
+
+    <form id="loginForm" class="auth-form">
+      <label>Email<input type="email" id="loginEmail" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Your password"></label>
+      <button type="submit" class="primary-button auth-submit">Log in</button>
+    </form>
+
+    <form id="registerForm" class="auth-form hidden">
+      <label>Name<input type="text" id="registerName" required maxlength="80" autocomplete="name" placeholder="Your name"></label>
+      <label>Email<input type="email" id="registerEmail" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input type="password" id="registerPassword" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+      <button type="submit" class="primary-button auth-submit">Create account</button>
+    </form>
+
+    <button class="logout-button hidden" id="logoutButton" type="button">Log out</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
