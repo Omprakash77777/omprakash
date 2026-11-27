@@ -141,14 +141,46 @@
       </div>
     </div>
 
+    <div class="sidebar-navigation">
     <div class="side-label">WORKSPACE</div>
     <nav class="nav">
-      <button class="nav-item active" data-page="dashboard"><span>◫</span> Dashboard</button>
-      <button class="nav-item" data-page="tasks"><span>☷</span> My Tasks</button>
-      <button class="nav-item" data-page="calendar"><span>▦</span> Calendar</button>
-      <button class="nav-item" data-page="notifications"><span>♧</span> Notifications <i id="notificationCount"></i></button>
-      <button class="nav-item" data-page="analytics"><span>▥</span> Analytics</button>
-      <button class="nav-item" data-page="archive"><span>▤</span> Archive</button>
+      <button class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-page="tasks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 .8.8L6 5m-2.5 7 .8.8L6 11m-2.5 7 .8.8L6 17"/></svg>
+        <span>My Tasks</span>
+      </button>
+      <button class="nav-item" data-page="calendar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg>
+        <span>Calendar</span>
+      </button>
+      <button class="nav-item" data-page="notifications" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+        <span>Notifications</span>
+        <i id="notificationCount" aria-label="Deadline alerts"></i>
+      </button>
+      <button class="nav-item" data-page="analytics">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20"/></svg>
+        <span>Analytics</span>
+      </button>
+      <button class="nav-item" data-page="archive">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8m-9 4h4"/></svg>
+        <span>Archive</span>
+      </button>
+      <button class="nav-item" data-page="focus">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Focus Mode</span>
+      </button>
+      <button class="nav-item" data-page="habits">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4.5-2.2-7-5.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 12c0 3.7-2.5 6.8-7 9Z"/><path d="M12 9v8m-3-4h6"/></svg>
+        <span>Habits</span>
+      </button>
+      <button class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-2.4l-.3-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.2-2.1 1.2-.9a7 7 0 0 1 0-1.8l-1.2-.9 1.2-2.1 1.4.5a7.8 7.8 0 0 1 1.5-.9l.3-1.5h2.4l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.2 2.1-1.2.9a7 7 0 0 1 0 1.8Z"/></svg>
+        <span>Settings</span>
+      </button>
     </nav>
 
     <div class="side-label category-label">CATEGORIES</div>
@@ -158,6 +190,7 @@
       <button class="category-item" data-category="Projects"><i class="cat-dot blue"></i>Projects</button>
       <button class="category-item" data-category="Work"><i class="cat-dot green"></i>Work</button>
       <button class="category-item" data-category="Other"><i class="cat-dot grey"></i>Other</button>
+    </div>
     </div>
 
     <div class="sidebar-bottom">
@@ -202,26 +235,40 @@
   <main class="main">
     <header class="topbar">
       <button class="mobile-menu" id="mobileMenu" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Open navigation">☰</button>
-      <div class="breadcrumb">Workspace <span>/</span> <strong id="pageName">Dashboard</strong></div>
+      <div class="topbar-location">
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="pageName">Dashboard</strong></div>
+        <time class="topbar-date" id="topbarDate"></time>
+      </div>
       <div class="top-actions">
+        <div class="app-loading-indicator hidden" id="appLoadingIndicator" role="status" aria-live="polite">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span>Syncing tasks</span>
+        </div>
         <div class="search-box">
           <span>⌕</span>
           <input id="globalSearch" type="search" placeholder="Search tasks...">
           <kbd>⌘ K</kbd>
         </div>
-        <button class="icon-button" id="topNotifications" title="Notifications">♧</button>
-        <div class="top-avatar">TF</div>
+        <button class="icon-button top-notifications" id="topNotifications" type="button" title="Notifications" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+          <span class="notification-badge hidden" id="topNotificationCount" aria-hidden="true"></span>
+        </button>
+        <button class="top-avatar" id="topProfileButton" type="button" aria-label="Open profile and settings">TF</button>
       </div>
     </header>
 
     <div class="content">
+      <div class="task-data-status hidden" id="taskDataStatus" role="status" aria-live="polite">
+        <span id="taskDataMessage"></span>
+        <button class="text-button" id="retryTaskLoad" type="button">Retry</button>
+      </div>
 
       <!-- DASHBOARD -->
       <section class="page active" id="page-dashboard">
         <div class="welcome-row">
           <div>
             <div class="eyebrow">YOUR PRODUCTIVITY SPACE</div>
-            <h1>Good to see you<span class="gold-text">.</span></h1>
+            <h1><span id="welcomeName">Good to see you</span><span class="gold-text">.</span></h1>
             <p class="muted" id="todayDate"></p>
           </div>
           <div class="date-pill" id="todayPill"></div>
@@ -386,6 +433,108 @@
         <div class="panel task-list" id="archivedTasks"></div>
       </section>
 
+      <!-- FOCUS MODE -->
+      <section class="page" id="page-focus">
+        <div class="page-heading">
+          <div><div class="eyebrow">MAKE SPACE FOR DEEP WORK</div><h1>Focus Mode<span class="gold-text">.</span></h1><p class="muted">One calm session at a time. Your timer keeps running as you move around TaskFlow.</p></div>
+        </div>
+        <div class="focus-layout">
+          <section class="panel focus-timer-panel" aria-labelledby="focusTimerTitle">
+            <div class="panel-heading">
+              <div><h3 id="focusTimerTitle">Focus timer</h3><p id="focusTimerStatus" role="status" aria-live="polite">Ready when you are.</p></div>
+              <span class="panel-tag" id="focusTimerPhase">FOCUS</span>
+            </div>
+            <div class="focus-clock" aria-live="off"><span id="focusTimerDisplay">25:00</span></div>
+            <div class="focus-controls">
+              <button class="primary-button" id="focusToggle" type="button">Start focus</button>
+              <button class="secondary-button" id="focusReset" type="button">Reset</button>
+            </div>
+            <p class="focus-hint">Change your focus and break lengths in <button class="inline-link" type="button" data-goto="settings">Settings</button>.</p>
+          </section>
+          <section class="panel focus-history-panel" aria-labelledby="focusHistoryTitle">
+            <div class="panel-heading">
+              <div><h3 id="focusHistoryTitle">Recent sessions</h3><p>Your completed focus sessions</p></div>
+              <button class="text-button" id="retryFocusHistory" type="button">Retry</button>
+            </div>
+            <p class="inline-status hidden" id="focusHistoryStatus" role="status"></p>
+            <div class="focus-history-list" id="focusHistoryList"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- HABIT TRACKER -->
+      <section class="page" id="page-habits">
+        <div class="page-heading">
+          <div><div class="eyebrow">SMALL STEPS, BUILT OVER TIME</div><h1>Habit Tracker<span class="gold-text">.</span></h1><p class="muted">Track the routines you want to make part of every day.</p></div>
+          <button class="primary-button" id="showHabitForm" type="button">＋ Add habit</button>
+        </div>
+        <div class="panel habit-form-panel hidden" id="habitFormPanel">
+          <div class="panel-heading"><div><h3 id="habitFormTitle">Create a habit</h3><p>Keep it specific and easy to repeat.</p></div><button class="close-button" id="closeHabitForm" type="button" aria-label="Close habit form">×</button></div>
+          <form id="habitForm" novalidate>
+            <input type="hidden" id="editHabitId">
+            <div class="form-grid">
+              <label>Habit name<input id="habitName" maxlength="80" required placeholder="e.g. Read for 20 minutes"></label>
+              <label class="full-field">Description (optional)<input id="habitDescription" maxlength="240" placeholder="A short reminder of what this means to you"></label>
+            </div>
+            <div class="form-actions"><button class="secondary-button" id="cancelHabit" type="button">Cancel</button><button class="primary-button" type="submit" id="saveHabit">Save habit</button></div>
+          </form>
+        </div>
+        <div class="inline-status hidden" id="habitsStatus" role="status" aria-live="polite"></div>
+        <div class="habit-grid" id="habitList"></div>
+      </section>
+
+      <!-- PROFILE AND SETTINGS -->
+      <section class="page" id="page-settings">
+        <div class="page-heading">
+          <div><div class="eyebrow">YOUR ACCOUNT, YOUR WORKSPACE</div><h1>Profile &amp; Settings<span class="gold-text">.</span></h1><p class="muted">Manage your account details and personal preferences.</p></div>
+        </div>
+        <div class="settings-grid">
+          <section class="panel settings-panel" aria-labelledby="profileSettingsTitle">
+            <div class="panel-heading"><div><h3 id="profileSettingsTitle">Profile information</h3><p id="profileSettingsHint">Update your display name and email.</p></div></div>
+            <form id="profileSettingsForm" novalidate>
+              <div class="settings-fields">
+                <label>Display name<input id="settingsName" maxlength="80" required autocomplete="name"></label>
+                <label>Email address<input id="settingsEmail" type="email" maxlength="254" required autocomplete="email"></label>
+              </div>
+              <button class="primary-button" type="submit" id="saveProfile">Save profile</button>
+            </form>
+          </section>
+          <section class="panel settings-panel" aria-labelledby="passwordSettingsTitle">
+            <div class="panel-heading"><div><h3 id="passwordSettingsTitle">Change password</h3><p>Choose a new password with at least 8 characters.</p></div></div>
+            <form id="passwordSettingsForm" novalidate>
+              <div class="settings-fields">
+                <label>Current password<input id="currentPassword" type="password" required autocomplete="current-password"></label>
+                <label>New password<input id="newPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+                <label>Confirm new password<input id="confirmNewPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+              </div>
+              <button class="primary-button" type="submit" id="changePassword">Change password</button>
+            </form>
+          </section>
+          <section class="panel settings-panel settings-preferences" aria-labelledby="preferencesTitle">
+            <div class="panel-heading"><div><h3 id="preferencesTitle">Workspace preferences</h3><p>Your theme and focus timer defaults are saved to your account.</p></div></div>
+            <form id="preferencesForm" novalidate>
+              <div class="settings-fields preferences-fields">
+                <label>Appearance<select id="settingsTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+                <label>Focus duration (minutes)<input id="settingsFocusDuration" type="number" min="1" max="180" step="1" required></label>
+                <label>Break duration (minutes)<input id="settingsBreakDuration" type="number" min="1" max="60" step="1" required></label>
+              </div>
+              <button class="primary-button" type="submit" id="savePreferences">Save preferences</button>
+            </form>
+          </section>
+          <section class="panel settings-panel settings-account" aria-labelledby="accountActionsTitle">
+            <div class="panel-heading"><div><h3 id="accountActionsTitle">Account actions</h3><p>Your tasks, habits and history remain saved to your account.</p></div></div>
+            <button class="secondary-button" id="settingsLogout" type="button">Log out</button>
+          </section>
+          <section class="panel settings-panel settings-data" aria-labelledby="dataExportTitle">
+            <div class="panel-heading"><div><h3 id="dataExportTitle">Backup &amp; export</h3><p>Download your own TaskFlow data. Passwords and authentication tokens are never included.</p></div></div>
+            <div class="export-actions">
+              <button class="secondary-button" id="exportJsonButton" type="button">Download JSON backup</button>
+              <button class="secondary-button" id="exportCsvButton" type="button">Export tasks as CSV</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
     </div>
   </main>
 </div>
@@ -495,6 +644,6 @@
   </section>
 </div>
 
-<script src="script.js"></script>
+<script type="module" src="script.js"></script>
 </body>
 </html>
