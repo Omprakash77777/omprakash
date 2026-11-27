@@ -21,7 +21,6 @@ export function createSettingsManager({
 
   function renderPreferenceFields() {
     const preferences = getPreferences();
-    $("settingsTheme").value = preferences.theme;
     $("settingsFocusDuration").value = preferences.focusDuration;
     $("settingsBreakDuration").value = preferences.breakDuration;
   }
@@ -123,7 +122,6 @@ export function createSettingsManager({
     event.preventDefault();
     const focusDuration = Number($("settingsFocusDuration").value);
     const breakDuration = Number($("settingsBreakDuration").value);
-    const theme = $("settingsTheme").value;
     const button = $("savePreferences");
 
     if (!Number.isInteger(focusDuration) || focusDuration < 1 || focusDuration > 180) {
@@ -140,7 +138,7 @@ export function createSettingsManager({
     button.disabled = true;
     button.textContent = "Saving…";
     try {
-      await saveUserPreferences({ theme, focusDuration, breakDuration });
+      await saveUserPreferences({ focusDuration, breakDuration });
       showToast("Preferences saved.", "success");
     } catch (error) {
       showToast(error.message, "error");

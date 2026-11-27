@@ -14,13 +14,13 @@ export function createThemeManager({
     documentRef.body.classList.add("theme-changing");
     documentRef.body.classList.toggle("light", isLight);
 
+    const nextThemeAction = isLight ? "Switch to dark theme" : "Switch to light theme";
     documentRef.getElementById("themeText").textContent = isLight ? "Dark mode" : "Light mode";
     documentRef.getElementById("themeIcon").textContent = isLight ? "☀" : "☾";
-    documentRef.getElementById("themeToggle").setAttribute("aria-checked", String(isLight));
-    documentRef.getElementById("themeToggle").setAttribute(
-      "aria-label",
-      isLight ? "Switch to dark theme" : "Switch to light theme"
-    );
+    const themeToggle = documentRef.getElementById("themeToggle");
+    themeToggle.setAttribute("aria-checked", String(isLight));
+    themeToggle.setAttribute("aria-label", nextThemeAction);
+    themeToggle.setAttribute("data-tooltip", nextThemeAction);
 
     storage.setItem("taskflow-theme", selectedTheme);
     if (persist && getCurrentUser()) {

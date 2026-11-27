@@ -86,12 +86,15 @@ const dataExports = createExportManager({
 });
 const notifications = createNotifications({
   getTasks: () => taskManager.getTasks(),
+  getCurrentUser: () => currentUser,
   dateKey,
   formatDate,
   escapeHTML,
   emptyMessage,
   $,
-  documentRef: document
+  documentRef: document,
+  storage: localStorage,
+  showToast
 });
 const themeManager = createThemeManager({
   getCurrentPage: () => currentPage,
@@ -135,7 +138,9 @@ taskManager = createTaskManager({
   formatDate,
   isOverdue,
   priorityRank,
-  renderDashboard: dashboard.render,
+  renderDashboard: () => {
+    dashboard.render();
+  },
   renderRelatedViews: () => {
     calendar.render();
     notifications.render();
@@ -285,6 +290,7 @@ function showPage(page) {
   });
 
   $(`page-${page}`)?.classList.add("active");
+  setProfileMenuOpen(false);
 
   const activeNav = document.querySelector(`.nav-item[data-page="${page}"]`);
   activeNav?.classList.add("active");
@@ -332,90 +338,13 @@ function setMobileSidebarOpen(isOpen) {
   $("mobileMenu").setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
 }
 
-function setupSidebarResizing() {
-  const handle = $("sidebarResizeHandle");
-  if (!handle) return;
+function setProfileMenuOpen(isOpen) {
+  const menu = $("profileMenu");
+  const button = $("profileButton");
+  if (!menu || !button) return;
 
-  const minimumWidth = 220;
-  const defaultWidth = 288;
-  const storageKey = "taskflow-sidebar-width";
-  const storedWidth = localStorage.getItem(storageKey);
-  let preferredWidth = storedWidth === null
-    ? defaultWidth
-    : Number(storedWidth);
-
-  if (!Number.isFinite(preferredWidth)) {
-    preferredWidth = defaultWidth;
-  }
-
-  const maximumWidth = () => window.innerWidth <= 1050 ? 270 : 360;
-  const applyWidth = (width, persist = false, interactive = false) => {
-    preferredWidth = Math.min(360, Math.max(minimumWidth, width));
-    if (interactive) {
-      preferredWidth = Math.min(maximumWidth(), preferredWidth);
-    }
-
-    const visibleWidth = Math.min(maximumWidth(), preferredWidth);
-    document.documentElement.style.setProperty(
-      "--sidebar-width",
-      `${visibleWidth}px`
-    );
-    handle.setAttribute("aria-valuemax", String(maximumWidth()));
-    handle.setAttribute("aria-valuenow", String(visibleWidth));
-    handle.setAttribute("aria-valuetext", `${visibleWidth} pixels`);
-
-    if (persist) {
-      localStorage.setItem(storageKey, String(preferredWidth));
-    }
-  };
-
-  applyWidth(preferredWidth);
-
-  let isResizing = false;
-  handle.addEventListener("pointerdown", event => {
-    if (window.innerWidth <= 760) return;
-    event.preventDefault();
-    isResizing = true;
-    handle.classList.add("is-resizing");
-    handle.setPointerCapture(event.pointerId);
-    applyWidth(event.clientX, false, true);
-  });
-
-  handle.addEventListener("pointermove", event => {
-    if (isResizing) applyWidth(event.clientX, false, true);
-  });
-
-  const finishResize = () => {
-    if (!isResizing) return;
-    isResizing = false;
-    handle.classList.remove("is-resizing");
-    applyWidth(preferredWidth, true);
-  };
-
-  handle.addEventListener("pointerup", finishResize);
-  handle.addEventListener("pointercancel", finishResize);
-  handle.addEventListener("keydown", event => {
-    const step = event.shiftKey ? 24 : 12;
-    let nextWidth;
-    const visibleWidth = Math.min(maximumWidth(), preferredWidth);
-
-    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-      nextWidth = visibleWidth - step;
-    } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-      nextWidth = visibleWidth + step;
-    } else if (event.key === "Home") {
-      nextWidth = minimumWidth;
-    } else if (event.key === "End") {
-      nextWidth = maximumWidth();
-    } else {
-      return;
-    }
-
-    event.preventDefault();
-    applyWidth(nextWidth, true, true);
-  });
-
-  window.addEventListener("resize", () => applyWidth(preferredWidth));
+  menu.classList.toggle("hidden", !isOpen);
+  button.setAttribute("aria-expanded", String(isOpen));
 }
 
 function setupSortControl() {
@@ -592,12 +521,16 @@ function updateProfile() {
   $("profileAvatar").textContent = currentUser?.name
     ? currentUser.name.slice(0, 2).toUpperCase()
     : "TF";
+  const profileMenuAvatar = $("profileMenuAvatar");
+  if (profileMenuAvatar) profileMenuAvatar.textContent = currentUser?.name
+    ? currentUser.name.slice(0, 2).toUpperCase()
+    : "TF";
   $("topProfileButton").textContent = currentUser?.name
     ? currentUser.name.slice(0, 2).toUpperCase()
     : "TF";
 
   $("logoutButton").classList.toggle("hidden", !currentUser);
-  $("sidebarLogout")?.classList.toggle("hidden", !currentUser);
+  $("profileMenuLogout")?.classList.toggle("hidden", !currentUser);
 }
 
 function openAuth(mode = "login") {
@@ -637,7 +570,6 @@ function switchAuthTab(mode) {
   $("registerForm").classList.toggle("hidden", mode !== "register");
 
   $("logoutButton").classList.toggle("hidden", !currentUser);
-  $("sidebarLogout")?.classList.toggle("hidden", !currentUser);
 }
 
 /*
@@ -650,27 +582,30 @@ function switchAuthTab(mode) {
 */
 function setupEvents() {
   taskManager.bindInteractions();
-  setupSidebarResizing();
   setupSortControl();
-
   $("profileButton")?.addEventListener("click", () => {
     if (currentUser) {
-      showPage("settings");
+      const menu = $("profileMenu");
+      if (menu) setProfileMenuOpen(menu.classList.contains("hidden"));
+      else showPage("settings");
     } else {
       openAuth("login");
     }
   });
+  $("profileMenuProfile")?.addEventListener("click", () => {
+    showPage("settings");
+    $("settingsName")?.focus();
+  });
+  $("profileMenuSettings")?.addEventListener("click", () => {
+    showPage("settings");
+  });
+  $("profileMenuLogout")?.addEventListener("click", auth.logout);
   $("topProfileButton")?.addEventListener("click", () => {
     if (currentUser) showPage("settings");
   });
   $("settingsLogout")?.addEventListener("click", auth.logout);
   $("exportJsonButton")?.addEventListener("click", dataExports.downloadJsonBackup);
   $("exportCsvButton")?.addEventListener("click", dataExports.exportTasksCsv);
-
-  $("sidebarLogout")?.addEventListener("click", event => {
-    event.stopPropagation();
-    auth.logout();
-  });
 
   $("closeAuth")?.addEventListener("click", closeAuth);
   $("closeInfoPanel")?.addEventListener("click", () => closeInfoPanel());
@@ -739,14 +674,9 @@ function setupEvents() {
     });
   });
 
-  document.querySelectorAll(".category-item").forEach(button => {
-    button.addEventListener("click", () => {
-      taskManager.setCategory(button.dataset.category);
-      taskManager.setFilter("all");
-
-      showPage("tasks");
-      taskManager.renderTasks();
-    });
+  $("taskCategoryFilter")?.addEventListener("change", event => {
+    taskManager.setCategory(event.target.value);
+    taskManager.renderTasks();
   });
 
   $("showTaskForm")?.addEventListener("click", () => {
@@ -822,9 +752,9 @@ function setupEvents() {
   });
 
   $("clearNotifications").addEventListener("click", () => {
-    showToast(
-      "Notifications are based on your current deadlines."
-    );
+    notifications.markAllRead();
+    notifications.render();
+    showToast("All deadline alerts marked as read.");
   });
 
   $("mobileMenu").addEventListener("click", () => {
@@ -833,6 +763,15 @@ function setupEvents() {
 
   document.addEventListener("click", event => {
     const target = event.target instanceof Element ? event.target : null;
+    const profileMenu = $("profileMenu");
+    if (
+      profileMenu &&
+      !profileMenu.classList.contains("hidden") &&
+      !target?.closest(".profile-menu-wrap")
+    ) {
+      setProfileMenuOpen(false);
+    }
+
     if (
       $("sidebar").classList.contains("open") &&
       !target?.closest("#sidebar") &&
@@ -852,6 +791,13 @@ function setupEvents() {
     }
 
     if (event.key === "Escape") {
+      const profileMenu = $("profileMenu");
+      if (profileMenu && !profileMenu.classList.contains("hidden")) {
+        setProfileMenuOpen(false);
+        $("profileButton").focus();
+        return;
+      }
+
       if (!$("confirmOverlay").classList.contains("hidden")) {
         resolveConfirmation(false);
         return;

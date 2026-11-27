@@ -422,7 +422,11 @@ export function createTaskManager({
     bindInteractions,
     persistOrder,
     setFilter: filter => { currentFilter = filter; },
-    setCategory: category => { currentCategory = category; },
+    setCategory: category => {
+      currentCategory = category;
+      const categoryFilter = $("taskCategoryFilter");
+      if (categoryFilter) categoryFilter.value = category;
+    },
     updateLoadStatus
   };
 }

@@ -41,6 +41,8 @@ test("theme manager updates controls and persists the selected theme", () => {
   assert.equal(elements.themeText.textContent, "Dark mode");
   assert.equal(elements.themeIcon.textContent, "☀");
   assert.equal(attributes["aria-checked"], "true");
+  assert.equal(attributes["aria-label"], "Switch to dark theme");
+  assert.equal(attributes["data-tooltip"], "Switch to dark theme");
   assert.equal(values.get("taskflow-theme"), "light");
   assert.equal(timers[0].delay, 240);
   timers[0].callback();

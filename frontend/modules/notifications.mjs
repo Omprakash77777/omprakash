@@ -5,8 +5,48 @@ export function createNotifications({
   escapeHTML,
   emptyMessage,
   $,
+  getCurrentUser = () => null,
+  storage = null,
+  showToast = () => {},
   documentRef = document
 }) {
+  const readIdsByAccount = new Map();
+
+  function accountId() {
+    const user = getCurrentUser();
+    return String(user?.id || user?._id || user?.email || "anonymous");
+  }
+
+  function readIds() {
+    const id = accountId();
+    if (!readIdsByAccount.has(id)) {
+      let savedIds = [];
+      let savedState = null;
+      try {
+        savedState = storage?.getItem(`taskflow-read-alerts:${id}`);
+      } catch (error) {
+        console.error("Could not access saved notification state.", error);
+        showToast("Could not load saved notification read status.", "error");
+      }
+      if (savedState) {
+        try {
+          const parsed = JSON.parse(savedState);
+          if (Array.isArray(parsed)) {
+            savedIds = parsed.filter(value => typeof value === "string");
+          } else {
+            console.error("Saved notification read state must be an array.");
+            showToast("Saved notification read status is invalid.", "error");
+          }
+        } catch (error) {
+          console.error("Could not read saved notification state.", error);
+          showToast("Could not load saved notification read status.", "error");
+        }
+      }
+      readIdsByAccount.set(id, new Set(savedIds));
+    }
+    return readIdsByAccount.get(id);
+  }
+
   function notificationData() {
     const today = dateKey(new Date());
     const notifications = [];
@@ -21,6 +61,7 @@ export function createNotifications({
 
         if (days < 0) {
           notifications.push({
+            id: `${task.id || task._id || task.title}:${task.date}:overdue`,
             task,
             type: "overdue",
             title: "Overdue task",
@@ -28,6 +69,7 @@ export function createNotifications({
           });
         } else if (days <= 3) {
           notifications.push({
+            id: `${task.id || task._id || task.title}:${task.date}:upcoming`,
             task,
             type: "upcoming",
             title: days === 0
@@ -42,8 +84,13 @@ export function createNotifications({
   }
 
   function updateCount() {
-    const count = notificationData().length;
-    $("notificationCount").textContent = count || "";
+    const read = readIds();
+    const count = notificationData().filter(item => !read.has(item.id)).length;
+    const sidebarCount = $("notificationCount");
+    if (sidebarCount) {
+      sidebarCount.textContent = count > 99 ? "99+" : String(count || "");
+      sidebarCount.classList.toggle("hidden", count === 0);
+    }
 
     const topCount = $("topNotificationCount");
     if (topCount) {
@@ -54,8 +101,8 @@ export function createNotifications({
     $("topNotifications")?.setAttribute(
       "aria-label",
       count
-        ? `Notifications, ${count} deadline alert${count === 1 ? "" : "s"}`
-        : "Notifications, no deadline alerts"
+        ? `Notifications, ${count} unread alert${count === 1 ? "" : "s"}`
+        : "Notifications, no unread alerts"
     );
 
     const notificationNav = documentRef.querySelector(
@@ -64,7 +111,7 @@ export function createNotifications({
     notificationNav?.setAttribute(
       "aria-label",
       count
-        ? `Notifications, ${count} deadline alert${count === 1 ? "" : "s"}`
+        ? `Notifications, ${count} unread alert${count === 1 ? "" : "s"}`
         : "Notifications"
     );
   }
@@ -88,5 +135,25 @@ export function createNotifications({
     updateCount();
   }
 
-  return { render, updateCount, notificationData };
+  function markAllRead() {
+    const read = readIds();
+    notificationData().forEach(item => read.add(item.id));
+    if (storage) {
+      try {
+        storage.setItem(
+          `taskflow-read-alerts:${accountId()}`,
+          JSON.stringify([...read])
+        );
+      } catch (error) {
+        console.error("Could not save notification read state.", error);
+        showToast(
+          "Alerts were marked read for this session but could not be saved.",
+          "error"
+        );
+      }
+    }
+    updateCount();
+  }
+
+  return { render, updateCount, notificationData, markAllRead };
 }

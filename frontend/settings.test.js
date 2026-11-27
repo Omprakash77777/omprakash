@@ -17,7 +17,6 @@ function settingsFixture() {
   const elements = {
     settingsName: { value: "", focus() {} },
     settingsEmail: { value: "", focus() {} },
-    settingsTheme: { value: "" },
     settingsFocusDuration: { value: "25", focus() {} },
     settingsBreakDuration: { value: "5", focus() {} },
     saveProfile: { disabled: false, textContent: "" },
@@ -78,17 +77,28 @@ test("settings validate and save profile and account preferences", async () => {
   assert.equal(fixture.getUser().email, "UPDATED@example.com");
   assert.equal(fixture.calls[0].url, "/api/auth/profile");
 
-  fixture.elements.settingsTheme.value = "light";
   fixture.elements.settingsFocusDuration.value = "40";
   fixture.elements.settingsBreakDuration.value = "10";
   await fixture.manager.savePreferences({ preventDefault() {} });
   assert.deepEqual(fixture.getUser().preferences, {
-    theme: "light",
+    theme: "dark",
     focusDuration: 40,
     breakDuration: 10
   });
-  assert.deepEqual(fixture.themes, [{ theme: "light", persist: false }]);
+  assert.deepEqual(JSON.parse(fixture.calls[1].options.body), {
+    focusDuration: 40,
+    breakDuration: 10
+  });
+  assert.deepEqual(fixture.themes, []);
   assert.equal(fixture.getFocusRenders(), 1);
+});
+
+test("global theme changes remain savable without a settings dropdown", async () => {
+  const fixture = settingsFixture();
+  await fixture.manager.saveUserPreferences({ theme: "light" });
+
+  assert.equal(fixture.getUser().preferences.theme, "light");
+  assert.deepEqual(fixture.themes, [{ theme: "light", persist: false }]);
 });
 
 test("settings reject invalid preferences and mismatched passwords", async () => {
