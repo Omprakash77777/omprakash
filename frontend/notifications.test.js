@@ -25,29 +25,25 @@ test("notification rendering counts nearby deadlines and escapes task text", () 
   });
   const elements = {
     notificationList: { innerHTML: "" },
-    notificationCount: badge(),
     topNotificationCount: badge(),
     topNotifications: { setAttribute(name, value) { attributes[name] = value; } }
   };
-  const nav = { setAttribute(name, value) { attributes[`nav-${name}`] = value; } };
   const notifications = createNotifications({
     getTasks: () => tasks,
     dateKey,
     formatDate,
     escapeHTML,
     emptyMessage: message => `<p>${message}</p>`,
-    $: id => elements[id],
-    documentRef: { querySelector: () => nav }
+    $: id => elements[id]
   });
 
   notifications.render();
   assert.equal(notifications.notificationData().length, 2);
-  assert.equal(elements.notificationCount.textContent, "2");
-  assert.equal(elements.notificationCount.classList.hidden, false);
+  assert.equal(notifications.unreadCount(), 2);
   assert.equal(elements.topNotificationCount.textContent, "2");
   assert.match(elements.notificationList.innerHTML, /&lt;img src=x&gt;/);
+  assert.match(elements.notificationList.innerHTML, /data-mark-notification-read=/);
   assert.equal(attributes["aria-label"], "Notifications, 2 unread alerts");
-  assert.equal(attributes["nav-aria-label"], "Notifications, 2 unread alerts");
 });
 
 test("notification badges hide when read and cap large unread counts", () => {
@@ -63,24 +59,21 @@ test("notification badges hide when read and cap large unread counts", () => {
   });
   const elements = {
     notificationList: { innerHTML: "" },
-    notificationCount: badge(),
     topNotificationCount: badge(),
     topNotifications: { setAttribute(name, value) { attributes[name] = value; } }
   };
-  const nav = { setAttribute(name, value) { attributes[`nav-${name}`] = value; } };
   const notifications = createNotifications({
     getTasks: () => tasks,
     dateKey,
     formatDate,
     escapeHTML,
     emptyMessage: message => `<p>${message}</p>`,
-    $: id => elements[id],
-    documentRef: { querySelector: () => nav }
+    $: id => elements[id]
   });
 
+  notifications.render();
+  assert.match(elements.notificationList.innerHTML, /You're all caught up/);
   notifications.updateCount();
-  assert.equal(elements.notificationCount.textContent, "");
-  assert.equal(elements.notificationCount.classList.hidden, true);
   assert.equal(elements.topNotificationCount.classList.hidden, true);
 
   tasks.push(...Array.from({ length: 101 }, (_, index) => ({
@@ -91,14 +84,14 @@ test("notification badges hide when read and cap large unread counts", () => {
     archived: false
   })));
   notifications.updateCount();
-  assert.equal(elements.notificationCount.textContent, "99+");
   assert.equal(elements.topNotificationCount.textContent, "99+");
   assert.equal(elements.topNotificationCount.classList.hidden, false);
 
   notifications.markAllRead();
-  assert.equal(elements.notificationCount.textContent, "");
-  assert.equal(elements.notificationCount.classList.hidden, true);
+  notifications.render();
   assert.equal(elements.topNotificationCount.classList.hidden, true);
+  assert.match(elements.notificationList.innerHTML, /notification-read-label/);
+  assert.doesNotMatch(elements.notificationList.innerHTML, /data-mark-notification-read=/);
 });
 
 test("notification read state persists separately for each account", () => {
@@ -118,10 +111,6 @@ test("notification read state persists separately for each account", () => {
   };
   const elements = {
     notificationList: { innerHTML: "" },
-    notificationCount: {
-      textContent: "",
-      classList: { hidden: true, toggle(name, hidden) { this[name] = hidden; } }
-    },
     topNotificationCount: {
       textContent: "",
       classList: { hidden: true, toggle(name, hidden) { this[name] = hidden; } }
@@ -136,17 +125,18 @@ test("notification read state persists separately for each account", () => {
     escapeHTML,
     emptyMessage: message => `<p>${message}</p>`,
     $: id => elements[id],
-    storage,
-    documentRef: { querySelector: () => ({ setAttribute() {} }) }
+    storage
   });
 
   notifications.updateCount();
   assert.equal(elements.topNotificationCount.textContent, "1");
-  notifications.markAllRead();
+  assert.equal(notifications.markRead("due-today:" + task.date + ":upcoming"), true);
   assert.equal(values.has("taskflow-read-alerts:account-a"), true);
+  assert.equal(notifications.unreadCount(), 0);
 
   accountState.id = "account-b";
   notifications.updateCount();
   assert.equal(elements.topNotificationCount.textContent, "1");
   assert.equal(elements.topNotificationCount.classList.hidden, false);
+  assert.equal(notifications.markRead("missing"), false);
 });

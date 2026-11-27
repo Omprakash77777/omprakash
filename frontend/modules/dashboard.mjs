@@ -42,21 +42,10 @@ export function createDashboard({
     $("ringRemaining").textContent = pending.length;
 
     const now = new Date();
-    $("topbarDate").textContent = now.toLocaleDateString(undefined, {
-      weekday: "short",
-      month: "short",
-      day: "numeric"
-    });
-    $("topbarDate").dateTime = dateKey(now);
     $("todayDate").textContent = now.toLocaleDateString(undefined, {
       weekday: "long",
       month: "long",
       day: "numeric",
-      year: "numeric"
-    });
-    $("todayPill").textContent = now.toLocaleDateString(undefined, {
-      day: "numeric",
-      month: "short",
       year: "numeric"
     });
 

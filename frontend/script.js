@@ -33,12 +33,20 @@ import { createSettingsManager } from "./modules/settings.mjs";
 let taskManager;
 let settingsManager;
 let currentPage = "dashboard";
+let liveClockTimer = null;
+let profileAvatarObjectUrl = null;
+let avatarPreviewObjectUrl = null;
+let selectedAvatarFile = null;
+let avatarRequestSequence = 0;
+const workspaceOverlayCloseTimers = new WeakMap();
 
 let authToken = localStorage.getItem("taskflow-token") || "";
 setAuthToken(authToken);
 let currentUser = null;
 let lastInfoTrigger = null;
 let lastAuthTrigger = null;
+let lastProfileTrigger = null;
+let lastNotificationsTrigger = null;
 let confirmationResolver = null;
 
 const $ = id => document.getElementById(id);
@@ -92,7 +100,6 @@ const notifications = createNotifications({
   escapeHTML,
   emptyMessage,
   $,
-  documentRef: document,
   storage: localStorage,
   showToast
 });
@@ -180,7 +187,300 @@ function updateModalScrollLock() {
   const authOpen = !$("authOverlay").classList.contains("hidden");
   const infoOpen = $("infoOverlay").classList.contains("is-open");
   const confirmOpen = !$("confirmOverlay").classList.contains("hidden");
-  document.body.classList.toggle("modal-open", authOpen || infoOpen || confirmOpen);
+  const profileOpen = !$("profileOverlay").classList.contains("hidden");
+  const notificationsOpen = !$("notificationsOverlay").classList.contains("hidden");
+  document.body.classList.toggle(
+    "modal-open",
+    authOpen || infoOpen || confirmOpen || profileOpen || notificationsOpen
+  );
+}
+
+function showWorkspaceOverlay(overlay, focusTarget) {
+  const timer = workspaceOverlayCloseTimers.get(overlay);
+  if (timer) window.clearTimeout(timer);
+  workspaceOverlayCloseTimers.delete(overlay);
+  overlay.classList.remove("hidden", "is-closing", "is-open");
+  window.requestAnimationFrame(() => {
+    if (overlay.classList.contains("hidden") || overlay.classList.contains("is-closing")) {
+      return;
+    }
+    overlay.classList.add("is-open");
+    focusTarget?.focus();
+  });
+}
+
+function hideWorkspaceOverlay(overlay) {
+  const timer = workspaceOverlayCloseTimers.get(overlay);
+  if (timer) window.clearTimeout(timer);
+  overlay.classList.remove("is-open");
+  overlay.classList.add("is-closing");
+  const nextTimer = window.setTimeout(() => {
+    if (overlay.classList.contains("is-closing")) {
+      overlay.classList.add("hidden");
+      overlay.classList.remove("is-closing");
+      updateModalScrollLock();
+    }
+    workspaceOverlayCloseTimers.delete(overlay);
+  }, 180);
+  workspaceOverlayCloseTimers.set(overlay, nextTimer);
+}
+
+function setProfileView(view) {
+  const views = {
+    home: $("profileHomeView"),
+    settings: $("profileSettingsView"),
+    password: $("passwordSettingsView"),
+    avatar: $("avatarEditorView")
+  };
+  if (!views[view]) return;
+
+  Object.entries(views).forEach(([name, element]) => {
+    element.classList.toggle("hidden", name !== view);
+  });
+
+  if (view === "settings") settingsManager.render();
+  if (view === "password") {
+    $("passwordSettingsForm").reset();
+    $("passwordSettingsForm").querySelectorAll(".password-toggle").forEach(button => {
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", "Show password");
+      button.closest(".password-input-wrap").querySelector("input").type = "password";
+    });
+  }
+}
+
+function openProfilePanel(view = "home", trigger = document.activeElement) {
+  setMobileSidebarOpen(false);
+  if (!currentUser) {
+    openAuth("login");
+    return;
+  }
+
+  lastProfileTrigger = trigger;
+  setProfileView(view);
+  showWorkspaceOverlay($("profileOverlay"), $("closeProfilePanel"));
+  $("profileOverlay").setAttribute("aria-hidden", "false");
+  updateModalScrollLock();
+}
+
+function closeProfilePanel(restoreFocus = true) {
+  const overlay = $("profileOverlay");
+  if (overlay.classList.contains("hidden")) return;
+
+  hideWorkspaceOverlay(overlay);
+  overlay.setAttribute("aria-hidden", "true");
+  resetAvatarPreview();
+  updateModalScrollLock();
+
+  if (restoreFocus && lastProfileTrigger?.isConnected) {
+    lastProfileTrigger.focus();
+  }
+  lastProfileTrigger = null;
+}
+
+function openNotificationsPanel(trigger = document.activeElement) {
+  lastNotificationsTrigger = trigger;
+  notifications.render();
+  showWorkspaceOverlay($("notificationsOverlay"), $("closeNotifications"));
+  $("notificationsOverlay").setAttribute("aria-hidden", "false");
+  updateModalScrollLock();
+}
+
+function closeNotificationsPanel(restoreFocus = true) {
+  const overlay = $("notificationsOverlay");
+  if (overlay.classList.contains("hidden")) return;
+
+  hideWorkspaceOverlay(overlay);
+  overlay.setAttribute("aria-hidden", "true");
+  updateModalScrollLock();
+
+  if (restoreFocus && lastNotificationsTrigger?.isConnected) {
+    lastNotificationsTrigger.focus();
+  }
+  lastNotificationsTrigger = null;
+}
+
+function updateLiveClock() {
+  const clock = $("liveClock");
+  if (!clock) return;
+  const now = new Date();
+  clock.textContent = now.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
+  clock.dateTime = now.toISOString();
+}
+
+function startLiveClock() {
+  if (liveClockTimer !== null) return;
+  updateLiveClock();
+  liveClockTimer = window.setInterval(updateLiveClock, 1000);
+}
+
+function resetAvatarPreview() {
+  if (avatarPreviewObjectUrl) {
+    URL.revokeObjectURL(avatarPreviewObjectUrl);
+    avatarPreviewObjectUrl = null;
+  }
+  selectedAvatarFile = null;
+
+  const fileInput = $("avatarFileInput");
+  if (fileInput) fileInput.value = "";
+  const image = $("avatarPreviewImage");
+  const initials = $("avatarPreviewInitials");
+  if (profileAvatarObjectUrl) {
+    image.src = profileAvatarObjectUrl;
+    image.hidden = false;
+    initials.hidden = true;
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+    initials.hidden = false;
+  }
+  $("saveAvatar").disabled = true;
+  $("chooseAnotherAvatarFile").disabled = true;
+  setInlineStatus("avatarUploadStatus");
+}
+
+function openAvatarEditor() {
+  resetAvatarPreview();
+  setProfileView("avatar");
+}
+
+async function loadProfileAvatar() {
+  const requestSequence = ++avatarRequestSequence;
+  const token = authToken;
+
+  try {
+    const response = await authenticatedFetch(`${AUTH_API}/avatar`, {
+      cache: "no-store"
+    });
+    if (requestSequence !== avatarRequestSequence || token !== authToken) return;
+
+    if (response.status === 404) {
+      if (profileAvatarObjectUrl) URL.revokeObjectURL(profileAvatarObjectUrl);
+      profileAvatarObjectUrl = null;
+      updateProfileAvatarDisplays();
+      return;
+    }
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || "Unable to load profile icon.");
+    }
+
+    const blob = await response.blob();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(blob.type)) {
+      throw new Error("The saved profile icon has an unsupported image format.");
+    }
+    if (requestSequence !== avatarRequestSequence || token !== authToken) return;
+
+    const nextUrl = URL.createObjectURL(blob);
+    if (profileAvatarObjectUrl) URL.revokeObjectURL(profileAvatarObjectUrl);
+    profileAvatarObjectUrl = nextUrl;
+    updateProfileAvatarDisplays();
+  } catch (error) {
+    if (requestSequence !== avatarRequestSequence) return;
+    throw error;
+  }
+}
+
+function updateProfileAvatarDisplays() {
+  const name = currentUser?.name?.trim() || "";
+  const parts = name.split(/\s+/).filter(Boolean);
+  const initials = parts.length > 1
+    ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+    : (parts[0] || "TF").slice(0, 2).toUpperCase();
+
+  document.querySelectorAll("[data-profile-avatar-initials]").forEach(element => {
+    element.textContent = initials;
+    element.hidden = Boolean(profileAvatarObjectUrl);
+  });
+  document.querySelectorAll("[data-profile-avatar-image]").forEach(image => {
+    if (profileAvatarObjectUrl) {
+      image.src = profileAvatarObjectUrl;
+      image.hidden = false;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+  });
+}
+
+async function saveProfileAvatar() {
+  const file = selectedAvatarFile;
+  if (!file) {
+    setInlineStatus("avatarUploadStatus", "Choose an image before saving.", true);
+    return;
+  }
+
+  const button = $("saveAvatar");
+  button.disabled = true;
+  button.textContent = "Saving…";
+  setInlineStatus("avatarUploadStatus");
+  try {
+    const response = await authenticatedFetch(`${AUTH_API}/avatar`, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to update profile icon.");
+    }
+
+    await loadProfileAvatar();
+    resetAvatarPreview();
+    setProfileView("settings");
+    showToast(data.message || "Profile icon updated.", "success");
+  } catch (error) {
+    setInlineStatus("avatarUploadStatus", error.message, true);
+    showToast(error.message, "error");
+  } finally {
+    button.textContent = "Save profile icon";
+    button.disabled = !selectedAvatarFile;
+  }
+}
+
+function handleAvatarFileSelection(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!supportedTypes.includes(file.type)) {
+    setInlineStatus("avatarUploadStatus", "Choose a JPG, PNG, or WebP image.", true);
+    event.target.value = "";
+    return;
+  }
+  if (!file.size || file.size > 2 * 1024 * 1024) {
+    setInlineStatus("avatarUploadStatus", "Profile images must be 2 MB or smaller.", true);
+    event.target.value = "";
+    return;
+  }
+
+  if (avatarPreviewObjectUrl) URL.revokeObjectURL(avatarPreviewObjectUrl);
+  selectedAvatarFile = file;
+  avatarPreviewObjectUrl = URL.createObjectURL(file);
+
+  const image = $("avatarPreviewImage");
+  image.onerror = () => {
+    if (image.src !== avatarPreviewObjectUrl) return;
+    selectedAvatarFile = null;
+    $("saveAvatar").disabled = true;
+    $("chooseAnotherAvatarFile").disabled = true;
+    image.removeAttribute("src");
+    image.hidden = true;
+    $("avatarPreviewInitials").hidden = false;
+    setInlineStatus("avatarUploadStatus", "This image could not be previewed. Choose another file.", true);
+  };
+  image.src = avatarPreviewObjectUrl;
+  image.hidden = false;
+  $("avatarPreviewInitials").hidden = true;
+  $("saveAvatar").disabled = false;
+  $("chooseAnotherAvatarFile").disabled = false;
+  setInlineStatus("avatarUploadStatus", "Preview ready. Save to update your profile icon.");
 }
 
 function openInfoPanel(name, trigger) {
@@ -290,7 +590,6 @@ function showPage(page) {
   });
 
   $(`page-${page}`)?.classList.add("active");
-  setProfileMenuOpen(false);
 
   const activeNav = document.querySelector(`.nav-item[data-page="${page}"]`);
   activeNav?.classList.add("active");
@@ -306,12 +605,10 @@ function showPage(page) {
     dashboard: "Dashboard",
     tasks: "My Tasks",
     calendar: "Calendar",
-    notifications: "Notifications",
     analytics: "Analytics",
     archive: "Archive",
     focus: "Focus Mode",
-    habits: "Habits",
-    settings: "Profile & Settings"
+    habits: "Habits"
   };
 
   $("pageName").textContent = names[page] || "Dashboard";
@@ -319,7 +616,6 @@ function showPage(page) {
   setMobileSidebarOpen(false);
 
   if (page === "calendar") calendar.render();
-  if (page === "notifications") notifications.render();
   if (page === "analytics") analytics.render();
   if (page === "tasks") taskManager.renderTasks();
   if (page === "archive") taskManager.renderArchive();
@@ -328,7 +624,6 @@ function showPage(page) {
     if (!focus.historyLoaded()) focus.loadHistory();
   }
   if (page === "habits" && !habitTracker.loaded()) habitTracker.load();
-  if (page === "settings") settingsManager.render();
 }
 
 function setMobileSidebarOpen(isOpen) {
@@ -336,15 +631,6 @@ function setMobileSidebarOpen(isOpen) {
   document.body.classList.toggle("sidebar-open", isOpen);
   $("mobileMenu").setAttribute("aria-expanded", String(isOpen));
   $("mobileMenu").setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
-}
-
-function setProfileMenuOpen(isOpen) {
-  const menu = $("profileMenu");
-  const button = $("profileButton");
-  if (!menu || !button) return;
-
-  menu.classList.toggle("hidden", !isOpen);
-  button.setAttribute("aria-expanded", String(isOpen));
 }
 
 function setupSortControl() {
@@ -494,6 +780,9 @@ function setSession(token, user) {
     habitTracker.reset();
     focus.resetForAccount();
     setInlineStatus("habitsStatus");
+    avatarRequestSequence += 1;
+    if (profileAvatarObjectUrl) URL.revokeObjectURL(profileAvatarObjectUrl);
+    profileAvatarObjectUrl = null;
   }
 
   if (authToken) {
@@ -507,30 +796,21 @@ function setSession(token, user) {
   }
 
   updateProfile();
+  if (currentUser) {
+    loadProfileAvatar().catch(error => {
+      console.error("Could not load the profile icon.", error);
+      showToast(error.message, "error");
+    });
+  } else {
+    closeProfilePanel(false);
+  }
 }
 
 function updateProfile() {
-  if (!$("profileName")) return;
-
-  $("profileName").textContent =
-    currentUser?.name || "My Workspace";
-
-  $("profileEmail").textContent =
-    currentUser?.email || "Personal account";
-
-  $("profileAvatar").textContent = currentUser?.name
-    ? currentUser.name.slice(0, 2).toUpperCase()
-    : "TF";
-  const profileMenuAvatar = $("profileMenuAvatar");
-  if (profileMenuAvatar) profileMenuAvatar.textContent = currentUser?.name
-    ? currentUser.name.slice(0, 2).toUpperCase()
-    : "TF";
-  $("topProfileButton").textContent = currentUser?.name
-    ? currentUser.name.slice(0, 2).toUpperCase()
-    : "TF";
-
+  $("profileName").textContent = currentUser?.name || "My Workspace";
+  $("profileEmail").textContent = currentUser?.email || "Personal account";
   $("logoutButton").classList.toggle("hidden", !currentUser);
-  $("profileMenuLogout")?.classList.toggle("hidden", !currentUser);
+  updateProfileAvatarDisplays();
 }
 
 function openAuth(mode = "login") {
@@ -584,30 +864,50 @@ function setupEvents() {
   taskManager.bindInteractions();
   setupSortControl();
   $("profileButton")?.addEventListener("click", () => {
-    if (currentUser) {
-      const menu = $("profileMenu");
-      if (menu) setProfileMenuOpen(menu.classList.contains("hidden"));
-      else showPage("settings");
-    } else {
-      openAuth("login");
-    }
+    openProfilePanel("home", $("profileButton"));
   });
-  $("profileMenuProfile")?.addEventListener("click", () => {
-    showPage("settings");
-    $("settingsName")?.focus();
+  document.querySelectorAll("[data-profile-view]").forEach(button => {
+    button.addEventListener("click", () => {
+      setProfileView(button.dataset.profileView);
+    });
   });
-  $("profileMenuSettings")?.addEventListener("click", () => {
-    showPage("settings");
+  document.querySelectorAll("[data-open-profile-view]").forEach(button => {
+    button.addEventListener("click", () => {
+      openProfilePanel(button.dataset.openProfileView, button);
+    });
   });
-  $("profileMenuLogout")?.addEventListener("click", auth.logout);
-  $("topProfileButton")?.addEventListener("click", () => {
-    if (currentUser) showPage("settings");
-  });
-  $("settingsLogout")?.addEventListener("click", auth.logout);
+  $("profileLogout")?.addEventListener("click", auth.logout);
   $("exportJsonButton")?.addEventListener("click", dataExports.downloadJsonBackup);
   $("exportCsvButton")?.addEventListener("click", dataExports.exportTasksCsv);
 
   $("closeAuth")?.addEventListener("click", closeAuth);
+  $("closeProfilePanel")?.addEventListener("click", () => closeProfilePanel());
+  $("profileOverlay")?.addEventListener("click", event => {
+    if (event.target === $("profileOverlay")) closeProfilePanel();
+  });
+  $("closeNotifications")?.addEventListener("click", () => closeNotificationsPanel());
+  $("notificationsOverlay")?.addEventListener("click", event => {
+    if (event.target === $("notificationsOverlay")) closeNotificationsPanel();
+  });
+  $("openAvatarEditor")?.addEventListener("click", openAvatarEditor);
+  $("cancelAvatarEditor")?.addEventListener("click", () => {
+    resetAvatarPreview();
+    setProfileView("settings");
+  });
+  $("cancelAvatarSave")?.addEventListener("click", () => {
+    resetAvatarPreview();
+    setProfileView("settings");
+  });
+  $("chooseAvatarFile")?.addEventListener("click", () => {
+    $("avatarFileInput").value = "";
+    $("avatarFileInput").click();
+  });
+  $("chooseAnotherAvatarFile")?.addEventListener("click", () => {
+    $("avatarFileInput").value = "";
+    $("avatarFileInput").click();
+  });
+  $("avatarFileInput")?.addEventListener("change", handleAvatarFileSelection);
+  $("saveAvatar")?.addEventListener("click", saveProfileAvatar);
   $("closeInfoPanel")?.addEventListener("click", () => closeInfoPanel());
   $("infoOverlay")?.addEventListener("click", event => {
     if (event.target === $("infoOverlay")) closeInfoPanel();
@@ -748,13 +1048,25 @@ function setupEvents() {
   });
 
   $("topNotifications").addEventListener("click", () => {
-    showPage("notifications");
+    openNotificationsPanel($("topNotifications"));
   });
 
   $("clearNotifications").addEventListener("click", () => {
+    const unreadCount = notifications.unreadCount();
     notifications.markAllRead();
     notifications.render();
-    showToast("All deadline alerts marked as read.");
+    if (unreadCount) showToast("All deadline alerts marked as read.");
+  });
+  $("notificationList").addEventListener("click", event => {
+    const target = event.target instanceof Element
+      ? event.target.closest("[data-mark-notification-read]")
+      : null;
+    if (!target) return;
+    notifications.markRead(target.dataset.markNotificationRead);
+    notifications.render();
+    const nextUnread = $("notificationList").querySelector("[data-mark-notification-read]");
+    const markAllButton = $("clearNotifications");
+    (nextUnread || (markAllButton.disabled ? $("closeNotifications") : markAllButton)).focus();
   });
 
   $("mobileMenu").addEventListener("click", () => {
@@ -763,15 +1075,6 @@ function setupEvents() {
 
   document.addEventListener("click", event => {
     const target = event.target instanceof Element ? event.target : null;
-    const profileMenu = $("profileMenu");
-    if (
-      profileMenu &&
-      !profileMenu.classList.contains("hidden") &&
-      !target?.closest(".profile-menu-wrap")
-    ) {
-      setProfileMenuOpen(false);
-    }
-
     if (
       $("sidebar").classList.contains("open") &&
       !target?.closest("#sidebar") &&
@@ -791,15 +1094,18 @@ function setupEvents() {
     }
 
     if (event.key === "Escape") {
-      const profileMenu = $("profileMenu");
-      if (profileMenu && !profileMenu.classList.contains("hidden")) {
-        setProfileMenuOpen(false);
-        $("profileButton").focus();
+      if (!$("confirmOverlay").classList.contains("hidden")) {
+        resolveConfirmation(false);
         return;
       }
 
-      if (!$("confirmOverlay").classList.contains("hidden")) {
-        resolveConfirmation(false);
+      if (!$("profileOverlay").classList.contains("hidden")) {
+        closeProfilePanel();
+        return;
+      }
+
+      if (!$("notificationsOverlay").classList.contains("hidden")) {
+        closeNotificationsPanel();
         return;
       }
 
@@ -818,13 +1124,17 @@ function setupEvents() {
     }
 
     if (event.key === "Tab") {
-      const activeDialog = $("infoOverlay").classList.contains("is-open")
-        ? $("infoOverlay").querySelector(".info-panel")
-        : !$("confirmOverlay").classList.contains("hidden")
-          ? $("confirmOverlay").querySelector(".confirm-modal")
-          : !$("authOverlay").classList.contains("hidden")
-            ? $("authOverlay").querySelector(".auth-modal")
-            : null;
+      const activeDialog = !$("confirmOverlay").classList.contains("hidden")
+        ? $("confirmOverlay").querySelector(".confirm-modal")
+        : !$("profileOverlay").classList.contains("hidden")
+          ? $("profileOverlay").querySelector(".profile-modal")
+          : !$("notificationsOverlay").classList.contains("hidden")
+            ? $("notificationsOverlay").querySelector(".notifications-modal")
+            : $("infoOverlay").classList.contains("is-open")
+              ? $("infoOverlay").querySelector(".info-panel")
+              : !$("authOverlay").classList.contains("hidden")
+                ? $("authOverlay").querySelector(".auth-modal")
+                : null;
 
       if (!activeDialog) return;
 
@@ -857,6 +1167,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   setTheme(localStorage.getItem("taskflow-theme") || "dark");
 
   setupEvents();
+  startLiveClock();
   showPage("dashboard");
   setupLandingAnimations();
 

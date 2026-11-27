@@ -57,6 +57,17 @@ const userSchema = new mongoose.Schema({
     select: false
   },
 
+  avatarData: {
+    type: Buffer,
+    select: false
+  },
+
+  avatarContentType: {
+    type: String,
+    enum: ["image/jpeg", "image/png", "image/webp"],
+    select: false
+  },
+
   preferences: {
     type: new mongoose.Schema({
       theme: {
@@ -298,6 +309,121 @@ function createToken(user) {
     }
   );
 }
+
+const avatarContentTypes = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp"
+]);
+const avatarBodyParser = express.raw({
+  type: [...avatarContentTypes],
+  limit: "2mb"
+});
+
+function parseAvatarBody(req, res, next) {
+  avatarBodyParser(req, res, error => {
+    if (!error) return next();
+    const status = error.status === 413 ? 413 : 400;
+    return res.status(status).json({
+      message: status === 413
+        ? "Profile images must be 2 MB or smaller."
+        : "Unable to read the profile image."
+    });
+  });
+}
+
+function detectAvatarContentType(buffer) {
+  if (
+    buffer.length >= 8 &&
+    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  ) {
+    return "image/png";
+  }
+  if (
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff
+  ) {
+    return "image/jpeg";
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
+app.put("/api/auth/avatar", authenticateToken, parseAvatarBody, async (req, res) => {
+  try {
+    const contentType = String(req.get("content-type") || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    if (!avatarContentTypes.has(contentType)) {
+      return res.status(415).json({
+        message: "Choose a JPG, PNG, or WebP profile image."
+      });
+    }
+
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return res.status(400).json({
+        message: "Choose an image to upload."
+      });
+    }
+
+    const detectedType = detectAvatarContentType(req.body);
+    if (detectedType !== contentType) {
+      return res.status(415).json({
+        message: "The image format does not match the uploaded file."
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: "Account not found." });
+    }
+
+    user.avatarData = req.body;
+    user.avatarContentType = detectedType;
+    await user.save();
+
+    return res.json({ message: "Profile icon updated." });
+  } catch (error) {
+    console.error("Profile image update error:", error.message);
+    return res.status(500).json({
+      message: "Unable to update profile icon."
+    });
+  }
+});
+
+app.get("/api/auth/avatar", authenticateToken, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id)
+      .select("+avatarData +avatarContentType");
+    if (!user) {
+      return res.status(404).json({ message: "Account not found." });
+    }
+    if (!user.avatarData || !user.avatarContentType) {
+      return res.status(404).json({ message: "No profile icon has been uploaded." });
+    }
+
+    res.set({
+      "Content-Type": user.avatarContentType,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff"
+    });
+    return res.send(Buffer.from(user.avatarData));
+  } catch (error) {
+    console.error("Profile image retrieval error:", error.message);
+    return res.status(500).json({
+      message: "Unable to load profile icon."
+    });
+  }
+});
 
 // SIGN UP
 app.post("/api/auth/register", async (req, res) => {

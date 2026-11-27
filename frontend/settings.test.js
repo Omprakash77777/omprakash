@@ -20,7 +20,7 @@ function settingsFixture() {
     settingsFocusDuration: { value: "25", focus() {} },
     settingsBreakDuration: { value: "5", focus() {} },
     saveProfile: { disabled: false, textContent: "" },
-    currentPassword: { value: "current123" },
+    currentPassword: { value: "current123", focus() {} },
     newPassword: { value: "newpass123", focus() {} },
     confirmNewPassword: { value: "newpass123", focus() {} },
     changePassword: { disabled: false, textContent: "" },
@@ -113,4 +113,14 @@ test("settings reject invalid preferences and mismatched passwords", async () =>
   await fixture.manager.changePassword({ preventDefault() {} });
   assert.equal(fixture.calls.length, 0);
   assert.match(fixture.messages[1].message, /do not match/);
+});
+
+test("password changes require the current password before submitting", async () => {
+  const fixture = settingsFixture();
+  fixture.elements.currentPassword.value = "";
+
+  await fixture.manager.changePassword({ preventDefault() {} });
+
+  assert.equal(fixture.calls.length, 0);
+  assert.match(fixture.messages[0].message, /current password/i);
 });

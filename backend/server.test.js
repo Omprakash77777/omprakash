@@ -58,6 +58,8 @@ function makeUser(data) {
     name: data.name,
     email: data.email,
     password: data.password,
+    avatarData: data.avatarData || null,
+    avatarContentType: data.avatarContentType || null,
     preferences: data.preferences || {
       theme: "dark",
       focusDuration: 25,
@@ -136,6 +138,23 @@ async function callApi(path, { method = "GET", token, body } = {}) {
   const data = contentType.includes("application/json")
     ? await response.json()
     : await response.text();
+  return { response, data };
+}
+
+async function callBinaryApi(path, {
+  method = "PUT",
+  token,
+  contentType,
+  body
+} = {}) {
+  const headers = {};
+  if (contentType) headers["Content-Type"] = contentType;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(`${origin}${path}`, { method, headers, body });
+  const responseType = response.headers.get("content-type") || "";
+  const data = responseType.startsWith("image/")
+    ? Buffer.from(await response.arrayBuffer())
+    : await response.json();
   return { response, data };
 }
 
@@ -351,6 +370,76 @@ test("authenticated TaskFlow API flows preserve user data isolation", async t =>
     assert.equal(changedPassword.response.status, 200);
     assert.equal(changedPassword.data.message, "Password changed successfully.");
     assert.equal(await bcrypt.compare("another123", users.get(userAId).password), true);
+  });
+
+  await t.test("profile images are validated, private, and persisted per account", async () => {
+    const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+    const unauthenticated = await callApi("/api/auth/avatar");
+    assert.equal(unauthenticated.response.status, 401);
+
+    const upload = await callBinaryApi("/api/auth/avatar", {
+      token: tokenA,
+      contentType: "image/png",
+      body: png
+    });
+    assert.equal(upload.response.status, 200);
+    assert.equal(upload.data.message, "Profile icon updated.");
+    assert.deepEqual(users.get(userAId).avatarData, png);
+    assert.equal(users.get(userAId).avatarContentType, "image/png");
+
+    const session = await callApi("/api/auth/me", { token: tokenA });
+    assert.equal("avatarData" in session.data.user, false);
+    assert.equal("avatarContentType" in session.data.user, false);
+
+    const image = await callBinaryApi("/api/auth/avatar", {
+      method: "GET",
+      token: tokenA
+    });
+    assert.equal(image.response.status, 200);
+    assert.equal(image.response.headers.get("cache-control"), "private, no-store");
+    assert.equal(image.response.headers.get("x-content-type-options"), "nosniff");
+    assert.deepEqual(image.data, png);
+
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+    const webp = Buffer.from("RIFF\x04\x00\x00\x00WEBP");
+    for (const [contentType, body] of [
+      ["image/jpeg", jpeg],
+      ["image/webp", webp]
+    ]) {
+      const supportedImage = await callBinaryApi("/api/auth/avatar", {
+        token: tokenA,
+        contentType,
+        body
+      });
+      assert.equal(supportedImage.response.status, 200);
+      assert.equal(users.get(userAId).avatarContentType, contentType);
+    }
+
+    const otherAccount = await callApi("/api/auth/avatar", { token: tokenB });
+    assert.equal(otherAccount.response.status, 404);
+
+    const mismatchedType = await callBinaryApi("/api/auth/avatar", {
+      token: tokenA,
+      contentType: "image/jpeg",
+      body: png
+    });
+    assert.equal(mismatchedType.response.status, 415);
+
+    const unsupportedType = await callBinaryApi("/api/auth/avatar", {
+      token: tokenA,
+      contentType: "image/svg+xml",
+      body: Buffer.from("<svg></svg>")
+    });
+    assert.equal(unsupportedType.response.status, 415);
+
+    const tooLarge = await callBinaryApi("/api/auth/avatar", {
+      token: tokenA,
+      contentType: "image/png",
+      body: Buffer.alloc(2 * 1024 * 1024 + 1)
+    });
+    assert.equal(tooLarge.response.status, 413);
+    assert.deepEqual(users.get(userAId).avatarData, webp);
+    assert.equal(users.get(userAId).avatarContentType, "image/webp");
   });
 
   await t.test("task CRUD is scoped to the authenticated user", async () => {

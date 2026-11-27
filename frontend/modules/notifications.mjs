@@ -7,8 +7,7 @@ export function createNotifications({
   $,
   getCurrentUser = () => null,
   storage = null,
-  showToast = () => {},
-  documentRef = document
+  showToast = () => {}
 }) {
   const readIdsByAccount = new Map();
 
@@ -84,14 +83,7 @@ export function createNotifications({
   }
 
   function updateCount() {
-    const read = readIds();
-    const count = notificationData().filter(item => !read.has(item.id)).length;
-    const sidebarCount = $("notificationCount");
-    if (sidebarCount) {
-      sidebarCount.textContent = count > 99 ? "99+" : String(count || "");
-      sidebarCount.classList.toggle("hidden", count === 0);
-    }
-
+    const count = unreadCount();
     const topCount = $("topNotificationCount");
     if (topCount) {
       topCount.textContent = count > 99 ? "99+" : String(count || "");
@@ -104,56 +96,77 @@ export function createNotifications({
         ? `Notifications, ${count} unread alert${count === 1 ? "" : "s"}`
         : "Notifications, no unread alerts"
     );
-
-    const notificationNav = documentRef.querySelector(
-      '.nav-item[data-page="notifications"]'
-    );
-    notificationNav?.setAttribute(
-      "aria-label",
-      count
-        ? `Notifications, ${count} unread alert${count === 1 ? "" : "s"}`
-        : "Notifications"
-    );
   }
 
   function render() {
     const notifications = notificationData();
+    const read = readIds();
     $("notificationList").innerHTML = notifications.length
-      ? notifications.map(item => `
-        <div class="notification-item ${item.type}">
+      ? notifications.map(item => {
+        const isRead = read.has(item.id);
+        return `
+        <div class="notification-item ${item.type}${isRead ? " is-read" : ""}">
           <div class="notification-symbol">
             ${item.type === "overdue" ? "!" : "◷"}
           </div>
-          <div>
+          <div class="notification-copy">
             <strong>${escapeHTML(item.title)}</strong>
             <p>${escapeHTML(item.message)}</p>
           </div>
+          <div class="notification-status">
+            ${isRead
+              ? '<span class="notification-read-label">Read</span>'
+              : `<span class="notification-unread-dot" role="img" aria-label="Unread"></span>
+                 <button class="notification-mark-read" type="button" data-mark-notification-read="${escapeHTML(item.id)}">Mark as read</button>`}
+          </div>
         </div>
-      `).join("")
+      `;
+      }).join("")
       : emptyMessage("You're all caught up. No upcoming deadline alerts.");
 
     updateCount();
+    const markAllButton = $("clearNotifications");
+    if (markAllButton) markAllButton.disabled = unreadCount() === 0;
+  }
+
+  function persistReadIds(read) {
+    if (!storage) return;
+    try {
+      storage.setItem(
+        `taskflow-read-alerts:${accountId()}`,
+        JSON.stringify([...read])
+      );
+    } catch (error) {
+      console.error("Could not save notification read state.", error);
+      showToast(
+        "Alerts were marked read for this session but could not be saved.",
+        "error"
+      );
+    }
+  }
+
+  function markRead(id) {
+    if (typeof id !== "string" || !notificationData().some(item => item.id === id)) {
+      return false;
+    }
+    const read = readIds();
+    read.add(id);
+    persistReadIds(read);
+    updateCount();
+    return true;
+  }
+
+  function unreadCount() {
+    const read = readIds();
+    return notificationData().filter(item => !read.has(item.id)).length;
   }
 
   function markAllRead() {
     const read = readIds();
     notificationData().forEach(item => read.add(item.id));
-    if (storage) {
-      try {
-        storage.setItem(
-          `taskflow-read-alerts:${accountId()}`,
-          JSON.stringify([...read])
-        );
-      } catch (error) {
-        console.error("Could not save notification read state.", error);
-        showToast(
-          "Alerts were marked read for this session but could not be saved.",
-          "error"
-        );
-      }
-    }
+    persistReadIds(read);
     updateCount();
   }
 
-  return { render, updateCount, notificationData, markAllRead };
+  return { render, updateCount, notificationData, unreadCount, markRead, markAllRead };
 }

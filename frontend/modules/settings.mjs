@@ -90,6 +90,11 @@ export function createSettingsManager({
     const confirmPassword = $("confirmNewPassword").value;
     const button = $("changePassword");
 
+    if (!currentPassword) {
+      showToast("Enter your current password.", "error");
+      $("currentPassword").focus();
+      return;
+    }
     if (newPassword.length < 8) {
       showToast("New password must contain at least 8 characters.", "error");
       $("newPassword").focus();

@@ -8,7 +8,7 @@ TaskFlow is a full-stack productivity application for organizing tasks, deadline
 - Dashboard summary, deadline calendar, notifications, and task-based analytics.
 - Focus timer with saved session history.
 - Private habit tracking with daily completion history and streak summaries.
-- Profile, password, theme, and focus/break preferences.
+- Profile details, password, uploaded profile icons, theme, and focus/break preferences.
 - Authenticated JSON backup and task CSV export.
 - Responsive black, bronze, and champagne-gold interface with dark/light themes.
 
@@ -102,7 +102,7 @@ Open the static server URL in a browser. The frontend is currently configured to
 - Configure `MONGO_URI` and `JWT_SECRET` in Render's environment settings.
 - Render provides `PORT`; the server uses it when present.
 
-The frontend's existing API endpoints remain configured for the deployed Render service. No database schema migration or new external storage service is required for the implemented features.
+The frontend's existing API endpoints remain configured for the deployed Render service. Uploaded profile icons use authenticated endpoints and are stored as bounded image data on each MongoDB user record; no external storage service or data migration is required.
 
 ## Tests
 
@@ -112,7 +112,7 @@ Run all automated backend and frontend tests from the repository root:
 npm test
 ```
 
-The API tests start the Express app without connecting to MongoDB and stub Mongoose model methods in memory. They cover authentication, validation, task CRUD and ownership, profile/password/preferences, habit completion and ownership, focus history, and export behavior. Frontend tests exercise the API client and module-level interactions without live credentials or a production database.
+The API tests start the Express app without connecting to MongoDB and stub Mongoose model methods in memory. They cover authentication, validation, task CRUD and ownership, profile/password/preferences and profile-image validation/ownership, habit completion and ownership, focus history, and export behavior. Frontend tests exercise the API client and module-level interactions without live credentials or a production database.
 
 ## Security notes
 
